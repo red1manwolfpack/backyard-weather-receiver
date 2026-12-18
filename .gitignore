@@ -1,0 +1,6 @@
+.pio/
+src/secrets.h
+logs/
+private.ini
+src/page.h
+.DS_Store

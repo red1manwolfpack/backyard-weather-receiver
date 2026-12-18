@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install the Backyard Weather Receiver</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+body{margin:0;font:18px/1.55 -apple-system,system-ui,"Segoe UI",sans-serif;background:#0f2a4a;color:#fff}
+main{max-width:720px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:32px;line-height:1.2;margin:6px 0 8px}
+h2{font-size:22px;margin:34px 0 8px;color:#ffd27a}
+p,li{color:#dbe5f1}
+.lead{font-size:20px;color:#c9d6e6}
+ol{padding-left:26px}li{margin:8px 0}
+b{color:#fff}
+.box{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:16px 20px;margin:18px 0}
+.warn{border-color:#ffc65c;background:rgba(255,198,92,.12)}
+.install{text-align:center;padding:26px 16px}
+esp-web-install-button button,.btn{font:inherit;font-size:21px;font-weight:700;padding:16px 30px;border:0;border-radius:12px;background:#ffc65c;color:#1b1b1b;cursor:pointer}
+.ver{font-size:15px;color:#b8c7da;margin-top:12px}
+a{color:#9fd0ff}
+img{width:100%;border-radius:12px;margin:8px 0}
+code{background:rgba(255,255,255,.12);padding:1px 6px;border-radius:5px}
+</style>
+</head>
+<body>
+<main>
+<h1>Backyard Weather Receiver</h1>
+<p class="lead">Free software that turns a $27 LilyGO radio board into a receiver for your <b>Davis Vantage Pro2</b> outdoor unit. It shows your weather on any tablet at home and sends it to Weather Underground for your phone.</p>
+<img src="display.jpg" alt="The weather display on an iPad: temperature, wind compass, rain and a 7-day forecast">
+
+<div class="box warn"><b>Works with US Davis Vantage Pro2 stations (915 MHz) only.</b> The board must be the <b>LilyGO T3 LoRa32 V1.6.1, 915 MHz</b> version.</div>
+
+<h2>Before you start</h2>
+<ol>
+<li>Use a <b>Windows or Mac computer</b> with the <b>Chrome</b> or <b>Edge</b> browser. Safari, Firefox, iPads and phones can't install the software.</li>
+<li><b>Screw the antenna onto the board first.</b> Never power the board without its antenna.</li>
+<li>Plug the board into the computer with a <b>Micro-USB data cable</b>. Some cables only charge; a cable that came with a phone usually works.</li>
+</ol>
+
+<div class="box"><b>New in this version:</b> this install button and the <b>Weather-Setup</b> step below have not been tried by many people yet. If anything doesn't go as described, please say so on the project page and it will be fixed.</div>
+
+<h2>Install</h2>
+<div class="box install">
+<esp-web-install-button manifest="manifest.json">
+  <button slot="activate" class="btn">Install on my board</button>
+  <span slot="unsupported"><b>This browser can't install the software.</b> Open this page in Chrome or Edge on a Windows or Mac computer.</span>
+  <span slot="not-allowed"><b>This page must be opened from its https:// address</b> to install.</span>
+</esp-web-install-button>
+<p class="ver">Version 1.1.0</p>
+</div>
+<ol>
+<li>Click <b>Install on my board</b>. A window lists the connected devices. Choose the one that mentions <b>USB</b> (it may say "USB Single Serial" or "CP210x"), then click <b>Connect</b>.</li>
+<li>Click <b>Install</b>.
+  <ul>
+  <li><b>First time on this board:</b> tick <b>Erase device</b>. That clears the demo program it came with.</li>
+  <li><b>Updating a board that already runs this:</b> leave Erase <b>unticked</b> to keep your settings and rain totals.</li>
+  </ul></li>
+<li>Wait about 1–2 minutes until it says the installation is complete. Don't unplug the board while it works.</li>
+</ol>
+<p><b>Nothing shows up in the list?</b> Try a different USB cable, since charge-only cables are the most common cause. Make sure you're in Chrome or Edge. On Windows, if it still doesn't appear, install the board's USB driver (search for "WCH CH9102 driver").</p>
+
+<h2>Connect it to your Wi-Fi</h2>
+<ol>
+<li>The board's small screen says <b>Setup needed</b>. The board can stay plugged into the computer, or move it to any USB phone charger.</li>
+<li>On your phone, open <b>Settings → Wi-Fi</b> and join the network called <b>Weather-Setup</b>. The settings page should open by itself. If it doesn't, open your phone's web browser and go to <b>192.168.4.1</b>.</li>
+<li>Fill in:
+  <ul>
+  <li>your home Wi-Fi name and password (2.4 GHz)</li>
+  <li>your <b>transmitter ID</b>: the station number on your Davis console, usually 1</li>
+  <li>your location as two numbers, latitude and longitude, to two decimal places. In Google Maps, press and hold near your home to see them.</li>
+  <li>optional: your Weather Underground Station ID and Key</li>
+  </ul></li>
+<li>Tap <b>Save and restart</b>, then put your phone back on your home Wi-Fi.</li>
+<li>Within about 3 minutes, the board's screen shows your outdoor temperature and wind.</li>
+</ol>
+
+<h2>Open the display</h2>
+<ol>
+<li>On a tablet or phone on the same home Wi-Fi, open the web browser and go to <b>weather.local</b>. If that doesn't open, type the number the board's screen shows (it looks like <code>192.168.1.23</code>).</li>
+<li>On an iPad or iPhone, tap <b>Share → Add to Home Screen</b> to get a Weather icon that opens full-screen.</li>
+<li>To change settings later, use the <b>Settings</b> link at the bottom of the display.</li>
+</ol>
+
+<h2>Optional: indoor temperature, humidity and barometer</h2>
+<p>The Davis outdoor unit doesn't measure indoors. Add a small Wi-Fi indoor sensor with <b>no soldering</b>: an <b>Adafruit QT Py ESP32-S2</b>, an <b>Adafruit BME280 (STEMMA QT)</b> and a <b>STEMMA QT cable</b>. The parts list is on the <a href="https://github.com/red1manwolfpack/backyard-weather-receiver#indoor-sensor">project page</a>.</p>
+<ol>
+<li>Plug one end of the cable into the QT Py (the socket opposite its USB-C port) and the other into either socket on the BME280. The plugs only fit one way.</li>
+<li>Plug the QT Py into the computer with a <b>USB-C data cable</b>.</li>
+</ol>
+<div class="box install">
+<esp-web-install-button manifest="manifest-indoor.json">
+  <button slot="activate" class="btn">Install on my indoor sensor</button>
+  <span slot="unsupported"><b>This browser can't install the software.</b> Open this page in Chrome or Edge on a Windows or Mac computer.</span>
+  <span slot="not-allowed"><b>This page must be opened from its https:// address</b> to install.</span>
+</esp-web-install-button>
+<p class="ver">Indoor sensor version 1.0.0</p>
+</div>
+<ol>
+<li>Click <b>Install on my indoor sensor</b>, choose the device that mentions <b>QT Py</b>, <b>ESP32-S2</b> or <b>USB</b>, click <b>Connect</b>, tick <b>Erase device</b> the first time, then <b>Install</b>.</li>
+<li><b>If it isn't listed or the install fails:</b> hold the QT Py's <b>BOOT</b> button, press and release <b>RESET</b>, then release BOOT, and try again. After installing, press RESET once.</li>
+<li>Move the QT Py to any USB phone charger. Its light blinks <b>blue</b>, and it creates a Wi-Fi network called <b>Indoor-Sensor-Setup</b>.</li>
+<li>On your phone, join <b>Indoor-Sensor-Setup</b>. On the page that opens (or go to <b>192.168.4.1</b>), enter your home Wi-Fi name and password and tap <b>Save and restart</b>.</li>
+<li>That's all: it finds your receiver by itself. A short <b>green</b> blink every minute means a reading arrived. <b>Red</b> means it can't reach the receiver; <b>purple</b> means the sensor cable isn't connected.</li>
+</ol>
+<p>Let the sensor hang a few inches from the QT Py and charger, away from sunny windows, vents and the kitchen.</p>
+
+<h2>More help</h2>
+<p>The full guide, parts list and troubleshooting are on the <a href="https://github.com/red1manwolfpack/backyard-weather-receiver">project page</a>.</p>
+<p style="font-size:15px;color:#b8c7da;margin-top:30px">Free and open source (GNU GPL v3). A hobby project, not made, endorsed or supported by Davis Instruments. "Davis" and "Vantage Pro2" are trademarks of Davis Instruments.</p>
+</main>
+</body>
+</html>

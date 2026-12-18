@@ -1,0 +1,22 @@
+# Changes
+
+## 1.1.0 (receiver) and 1.0.0 (indoor sensor), December 2026
+
+**New: optional indoor sensor**
+- No-soldering Wi-Fi indoor sensor (`indoor-sensor/`): Adafruit QT Py ESP32-S2 with a BME280 on its STEMMA QT socket. It joins Wi-Fi (setup network "Indoor-Sensor-Setup"), finds the receiver by itself over mDNS (`_weatherrx._tcp`) and sends temperature, humidity and pressure every minute to the receiver's `/indoor` address. The receiver clears indoor readings after 10 minutes without one.
+- Status light: green = reading sent, red = receiver not reached, purple = sensor not found, blue = setup mode.
+- Install button for the indoor sensor on the install page.
+
+**Display**
+- Weather description built from three parts: rain or snow (own rain gauge first, then the nearest airport), sky (from the airport's measured cloud layers; "Fog" only under 1 mile visibility, "Hazy" at 1–3 miles) and wind ("Breezy" at 15+ mph or 25+ mph gusts, "Windy" at 20+ or 30+, using the higher of the station and the airport). The background clouds follow the same sky reading, including at night.
+- National Weather Service alert banner for warnings and advisories in your county (land zones only, not marine).
+- Wind chart shows the 15-minute average (solid) and the strongest gust in each 15 minutes (dotted gold). Gusts are saved in the receiver's history.
+- Today's rain total turns amber when it has rained; today's peak gust turns amber at 25 mph or more.
+- Larger text throughout, for reading from across a room. Shorter chart headings and descriptions so they stay on one line.
+- Indoors card label "Temperature · Humidity".
+
+**Docs**
+- README: displays that have been tested, prompts for fine-tuning the display for other screens, both indoor-sensor options (no soldering, or soldered to the receiver), wind-direction troubleshooting, and a tip for hiding the iPad's status bar.
+
+## 1.0.0, December 2026
+- First release: Davis Vantage Pro2 receiver for the LilyGO T3 LoRa32 V1.6.1 (915 MHz), tablet weather display, Weather Underground uploads, settings page and Weather-Setup hotspot, one-click install page.
