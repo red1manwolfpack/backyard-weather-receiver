@@ -136,7 +136,7 @@ The tablet display only works on your home Wi-Fi. For your phone, or to share yo
 
 **https://red1manwolfpack.github.io/backyard-weather-receiver/phone/**
 
-1. **Get a free Weather Underground API key:** sign in at wunderground.com, open your profile menu (top right), choose **API Keys**, and tap **Generate New Key**. This is a read-only key, not the Station Key your receiver uploads with.
+1. **Get a free Weather Underground API key:** sign in at wunderground.com and go to **wunderground.com/member/api-keys** (or open your profile menu, top right, and choose **API Keys**). Tap **Generate New Key**. The API key is the **long** one, 32 letters and numbers. It's read-only, and it's not the short 8-character Station Key on My Devices that your receiver uploads with.
 2. **Open the link above on your phone**, type your station ID (like KNCCITY123) and the API key, and tap **Show my weather**.
 3. **Tap Share → Add to Home Screen** for a weather icon.
 4. **To share it,** tap **Share link** at the bottom of the page and send it by text. Whoever opens it sees your station with nothing to type.
