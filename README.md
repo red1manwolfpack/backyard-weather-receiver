@@ -130,6 +130,21 @@ If you use both options at once, the wired sensor wins.
 3. Enter both on the receiver's Settings page.
 4. In the Weather Underground app on your phone, search for your Station ID and add it as a favorite. A new station can take up to an hour to show up in search.
 
+## Your weather on your phone, from anywhere
+
+The tablet display only works on your home Wi-Fi. For your phone, or to share your weather with family, there's a phone version that reads your station from Weather Underground:
+
+**https://red1manwolfpack.github.io/backyard-weather-receiver/phone/**
+
+1. **Get a free Weather Underground API key:** sign in at wunderground.com, open your profile menu (top right), choose **API Keys**, and tap **Generate New Key**. This is a read-only key, not the Station Key your receiver uploads with.
+2. **Open the link above on your phone**, type your station ID (like KNCCITY123) and the API key, and tap **Show my weather**.
+3. **Tap Share → Add to Home Screen** for a weather icon.
+4. **To share it,** tap **Share link** at the bottom of the page and send it by text. Whoever opens it sees your station with nothing to type.
+
+Your station ID and key are saved only on your phone, and in the link you share. They're never stored on GitHub. The key can only read weather that's already public; if you ever want to stop a shared link working, delete the key on Weather Underground and make a new one.
+
+What's different from the tablet: readings update every couple of minutes instead of every few seconds, there's no indoor card, no yearly rain total, and no bedside night view. It works with any Weather Underground station, not just this receiver.
+
 ## Troubleshooting
 
 - **The install page doesn't list the board:** try a different USB cable first, because charge-only cables are the most common cause. Use Chrome or Edge. On Windows, you may need the board's USB driver (search for "WCH CH9102 driver").

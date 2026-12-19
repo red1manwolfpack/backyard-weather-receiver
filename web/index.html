@@ -107,10 +107,21 @@ html,body{height:auto}
 .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "now" "wind" "mid" "chart"}
 .mid{grid-template-columns:minmax(0,1fr)}
 .status{justify-content:flex-start}
+.chead h2{white-space:normal;overflow:visible}
 .big{font-size:clamp(76px,26vw,120px)}
 .wind svg{height:280px}
 .cbox{height:200px}
 }
+.remote #inCard,.remote .seg{display:none}
+#wuSetup{position:fixed;inset:0;z-index:30;background:linear-gradient(#0f2a4a,#123a63);color:#fff;overflow:auto;font:17px/1.5 Barlow,system-ui,sans-serif}
+#wuSetup[hidden]{display:none}
+#wuSetup .in{max-width:460px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 22px 40px}
+#wuSetup h1{font-size:28px;font-weight:500;margin:0 0 6px}
+#wuSetup label{display:block;font-weight:600;margin:18px 0 6px}
+#wuSetup input{width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff}
+#wuSetup button{margin-top:22px;width:100%;font:inherit;font-size:19px;font-weight:600;padding:14px;border:0;border-radius:12px;background:#ffc65c;color:#1b1b1b}
+#wuSetup .msg{color:#ffb27a;font-weight:600;min-height:1.5em;margin-top:12px}
+#wuSetup ol{padding-left:22px;color:#d6e2f0}#wuSetup p{color:#d6e2f0}
 @media (prefers-reduced-motion:reduce){.drop,.flake,.flash{display:none}.dot.on{animation:none}}
 .fcmsg{margin:auto;opacity:.8}
 .ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -154,7 +165,7 @@ html,body{height:auto}
 
   <section class="mid" aria-label="More readings">
     <div class="card"><h2>Barometer</h2><div class="v"><span id="baro">30.02</span><small>inHg</small></div><p id="baroT">Steady</p></div>
-    <div class="card"><h2>Indoors</h2><div class="v two"><span id="tin">68.4°</span><span id="hin">44%</span></div><p id="inNote">Temperature and humidity, from the BME280</p></div>
+    <div class="card" id="inCard"><h2>Indoors</h2><div class="v two"><span id="tin">68.4°</span><span id="hin">44%</span></div><p id="inNote">Temperature and humidity, from the BME280</p></div>
     <div class="card"><div class="ch"><h2>Rain</h2><div class="seg" role="group" aria-label="Rain total"><button type="button" data-r="d" aria-pressed="true">Today</button><button type="button" data-r="y" aria-pressed="false">Year</button></div></div><div class="v"><span id="rBig">0.00</span><small id="rUnit">in today</small></div><p id="rSub">0.00 in/hr now</p></div>
   </section>
 
@@ -176,12 +187,40 @@ html,body{height:auto}
   </section>
 </main>
 <div id="night" hidden role="button" aria-label="Night view. Tap to show the full display."><div class="nclk"><span id="nClk"></span><small id="nAp"></small></div><div class="ntemp" id="nTemp"></div><div class="nline" id="nWind"></div><div class="nline" id="nFc"></div><div class="nhint">Tap for the full display</div></div>
+<div id="wuSetup" hidden><div class="in">
+<h1>Set up your weather</h1>
+<p>This page shows a weather station from Weather Underground, from anywhere. Your details are saved only on this device.</p>
+<form id="wuForm">
+<label for="wuId">Weather Underground station ID</label>
+<input id="wuId" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="for example KNCCITY123">
+<label for="wuKey">Weather Underground API key</label>
+<input id="wuKey" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="32 letters and numbers">
+<div class="msg" id="wuMsg"></div>
+<button type="submit">Show my weather</button>
+</form>
+<p style="margin-top:28px"><b>Getting your free API key</b> (station owners only):</p>
+<ol><li>Sign in at <b>wunderground.com</b>.</li><li>Open your profile menu (top right) and choose <b>API Keys</b>.</li><li>Tap <b>Generate New Key</b>, then copy it here.</li></ol>
+<p>Then tap <b>Share → Add to Home Screen</b> for a weather icon. To show it to family, use <b>Share link</b> at the bottom of the page.</p>
+</div></div>
 <noscript><p style="position:fixed;top:0;left:0;right:0;padding:12px;background:#b00;color:#fff;font:18px sans-serif;z-index:9">JavaScript is turned off in Safari. Turn it on in Settings, Safari, Advanced.</p></noscript>
-<script>window.onerror=function(m,u,l,c,e){try{var x=new XMLHttpRequest();x.open("GET","/err?m="+encodeURIComponent(m+" @"+l+":"+c+" "+(e&&e.stack?e.stack:"")+" | "+navigator.userAgent).slice(0,900));x.send()}catch(z){}var d=document.getElementById("note");if(d)d.textContent="Page error: "+m+" (line "+l+")"};</script>
+<script>window.onerror=function(m,u,l,c,e){if(window.REMOTE_PAGE)return;try{var x=new XMLHttpRequest();x.open("GET","/err?m="+encodeURIComponent(m+" @"+l+":"+c+" "+(e&&e.stack?e.stack:"")+" | "+navigator.userAgent).slice(0,900));x.send()}catch(z){}var d=document.getElementById("note");if(d)d.textContent="Page error: "+m+" (line "+l+")"};</script>
 <script>
 
 const $=id=>document.getElementById(id);
 const CFG={lat:null,lon:null}; // set from the receiver's Settings page: sunrise, sunset and the NWS forecast
+// ---- Phone page: reads a station from Weather Underground instead of a receiver on the home Wi-Fi ----
+const REMOTE=!!window.REMOTE_PAGE;
+let WUC=null,WUHL=null,wuHistAt=0,wuYest=null,wuYestDay='',wuNow=null,wuBusy=false;
+function wuLoadCfg(){
+ const h=new URLSearchParams(location.hash.slice(1));let id=h.get('id'),key=h.get('key');
+ try{if(id&&key){localStorage.setItem('wuId',id);localStorage.setItem('wuKey',key)}else{id=localStorage.getItem('wuId');key=localStorage.getItem('wuKey')}}catch(e){}
+ WUC=id&&key?{id:id.trim().toUpperCase(),key:key.trim()}:null;
+ if(WUC&&!h.get('key'))history.replaceState(null,'','#id='+encodeURIComponent(WUC.id)+'&key='+encodeURIComponent(WUC.key))}  // keep them in the address, so Add to Home Screen carries them over
+function wuGet(path,extra){
+ return fetch('https://api.weather.com/v2/pws/'+path+'?stationId='+encodeURIComponent(WUC.id)+'&format=json&units=e&numericPrecision=decimal&apiKey='+encodeURIComponent(WUC.key)+(extra||''),{cache:'no-store'})
+  .then(r=>{if(r.status===401||r.status===403)throw new Error('key');if(r.status===204)return{observations:[]};if(!r.ok)throw new Error('http '+r.status);return r.json()})}
+function wuShowSetup(msg){const el=$('wuSetup');el.hidden=false;$('wuMsg').textContent=msg||'';if(WUC){$('wuId').value=WUC.id;$('wuKey').value=WUC.key}}
+const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
 const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 let seed=7;
 const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -347,9 +386,10 @@ function setDir(d){target=d;if(shown===null||reduce){shown=d;paintDir();return}i
 
 let rmode='d';try{rmode=localStorage.getItem('rmode')||'d'}catch(e){}
 function renderRain(){
+ if(REMOTE)rmode='d';
  const fx=v=>v==null?'--':v.toFixed(2),day=rmode==='d';
  $('rBig').textContent=fx(day?S.rd:S.ry);$('rBig').classList.toggle('amber',day&&S.rd>=0.01);$('rUnit').textContent=day?'in today':'in this year';
- $('rSub').textContent=fx(S.rr)+' in/hr · '+(day?fx(S.ry)+' in this year':fx(S.rd)+' in today');
+ $('rSub').textContent=REMOTE?fx(S.rr)+' in/hr':fx(S.rr)+' in/hr · '+(day?fx(S.ry)+' in this year':fx(S.rd)+' in today');
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.getAttribute('data-r')===rmode?'true':'false'))}
 function render(){
  const fx=(v,k)=>v==null?'--':v.toFixed(k),n=H.t.length;
@@ -361,6 +401,9 @@ function render(){
  H.t.forEach((v,i)=>{if(v==null||H.time[i]<mid.getTime())return;if(hiI<0||v>H.t[hiI])hiI=i;if(loI<0||v<H.t[loI])loI=i});
  $('hiV').textContent=hiI<0?'--':H.t[hiI].toFixed(1)+'°';$('hiT').textContent=hiI<0?'':hiI===n-1?'now':fmtT(new Date(H.time[hiI]));
  $('loV').textContent=loI<0?'--':H.t[loI].toFixed(1)+'°';$('loT').textContent=loI<0?'':loI===n-1?'now':fmtT(new Date(H.time[loI]));
+ if(REMOTE&&WUHL&&WUHL.hi>-1e8){
+  $('hiV').textContent=WUHL.hi.toFixed(1)+'°';$('hiT').textContent=WUHL.hiT?fmtT(new Date(WUHL.hiT)):'now';
+  $('loV').textContent=WUHL.lo.toFixed(1)+'°';$('loT').textContent=WUHL.loT?fmtT(new Date(WUHL.loT)):'now'}
  const hasTH=S.t!=null&&S.h!=null;
  $('feels').textContent=S.t==null?'--':Math.round(feels(S.t,S.h==null?50:S.h,avg))+'°';
  $('hum').textContent=S.h==null?'--':Math.round(S.h)+'%';
@@ -386,6 +429,9 @@ function render(){
   if(hi-lo<6){lo-=3;hi+=3}
   $('cRange').setAttribute('d',arc(S.d+lo,S.d+hi));
   setDir(S.d)}
+ if(REMOTE){$('pill2').hidden=true;
+  $('note').innerHTML='From Weather Underground · Forecast from the National Weather Service · <a href="#" id="shareL" style="color:inherit">Share link</a> · <a href="#" id="chgL" style="color:inherit">Change station</a>';
+  if(Date.now()-lastChart>3e4||H.time.length!==lastLen)drawChart();return}
  $('pill2').textContent='Transmitter battery '+(S.batt?'LOW':'OK')+' · Signal '+S.sig+'%';
  $('note').innerHTML=(S.setup?'<b>Setup isn\'t finished.</b> ':'Forecast from the National Weather Service · Weather Underground upload: '+String(S.wu).replace(/[<>&"]/g,'')+' · ')+'<a href="/setup" style="color:inherit">Settings</a>';
  if(Date.now()-lastChart>3e4||H.time.length!==lastLen)drawChart()}
@@ -448,6 +494,7 @@ function drawChart(){
 let pollFails=0,lastAge=-1;
 function fillNull(a){let f=null;a.forEach(v=>{if(f==null&&v!=null)f=v});if(f==null)return[];let c=f;return a.map(v=>v==null?c:(c=v))}
 function poll(){
+ if(REMOTE)return wuPoll();
  fetch('/data.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{
   pollFails=0;S=j;
   $('stnN').textContent=j.stn;
@@ -507,7 +554,7 @@ function loadForecast(){
 let wake=0;
 const forceNight=/night=1/.test(location.search),noNight=/night=0/.test(location.search);
 const NIGHT_HOUR=22; // night view starts at 10 pm, ends at sunrise
-function nightNow(){if(forceNight)return true;if(noNight||CFG.lat==null)return false;const d=new Date(),st=sunTimes(d,CFG.lat,CFG.lon),t=d.getTime();return d.getHours()>=NIGHT_HOUR||t<st.rise.getTime()}
+function nightNow(){if(REMOTE)return false;if(forceNight)return true;if(noNight||CFG.lat==null)return false;const d=new Date(),st=sunTimes(d,CFG.lat,CFG.lon),t=d.getTime();return d.getHours()>=NIGHT_HOUR||t<st.rise.getTime()}
 function updNight(){
  const on=nightNow()&&Date.now()>wake,el=$('night');
  if(el.hidden===on){el.hidden=!on;document.body.classList.toggle('nightmode',on);if(!on&&S.t!==undefined){lastChart=0;render()}}
@@ -519,12 +566,58 @@ function updNight(){
  if(FC.length>1){const a=FC[0],b=FC[1];
   f=(a.lo!=null?'Low '+(a.long==='overnight'?'overnight':'tonight')+' '+a.lo+'°':'')+(b.hi!=null?(a.lo!=null?' · ':'')+b.long.charAt(0).toUpperCase()+b.long.slice(1)+' '+b.hi+'°'+(b.pop>=30?', '+b.pop+'% '+(fcIcon(b.txt)==='snow'?'snow':'rain'):''):'')}
  $('nFc').textContent=f}
+function wuPoll(force){
+ if(!WUC||wuBusy||(document.hidden&&!force))return;
+ wuBusy=true;
+ const now=new Date(),yd=new Date(now.getTime()-864e5),jobs=[wuGet('observations/current')];
+ const needHist=force||Date.now()-wuHistAt>6e5;
+ if(needHist)jobs.push(wuGet('observations/all/1day'));
+ if(needHist&&wuYestDay!==ymd(yd))jobs.push(wuGet('history/all','&date='+ymd(yd)).then(j=>{wuYest=j.observations||[];wuYestDay=ymd(yd)}));
+ Promise.all(jobs).then(res=>{
+  pollFails=0;$('wuSetup').hidden=true;
+  const o=(res[0].observations||[])[0];
+  if(needHist){wuNow=res[1].observations||[];wuHistAt=Date.now()}
+  if(!o){$('ago').textContent='no recent data';return}
+  const im=o.imperial||{},obsT=new Date(o.obsTimeUtc).getTime(),midT=new Date().setHours(0,0,0,0);
+  const seen={},merged=(wuYest||[]).concat(wuNow||[]).filter(x=>x&&x.epoch&&!seen[x.epoch]&&(seen[x.epoch]=1)).sort((a,b)=>a.epoch-b.epoch);
+  const today=merged.filter(x=>x.epoch*1000>=midT);  // works whether Weather Underground's "1 day" list is since midnight or the last 24 hours
+  const rec=today.slice(-2),num=v=>v==null?null:+v;
+  const avg=rec.length?rec.reduce((a,x)=>a+(x.imperial.windspeedAvg||0),0)/rec.length:num(im.windSpeed);
+  const gust=Math.max(num(im.windGust)||0,...rec.map(x=>x.imperial.windgustHigh||0));
+  const peak=Math.max(gust,...today.map(x=>x.imperial.windgustHigh||0));
+  S={locked:true,t:num(im.temp),h:num(o.humidity),w:num(im.windSpeed),d:o.winddir==null?-1:o.winddir,avg:avg,g:Math.round(gust),peak:Math.round(peak),
+     rr:num(im.precipRate)||0,rd:num(im.precipTotal)||0,ry:null,p:num(im.pressure),bme:true,batt:0,sig:0,wu:'ok',setup:false};
+  $('stnN').textContent=o.stationID||WUC.id;
+  if(o.lat!=null&&(CFG.lat!==o.lat||CFG.lon!==o.lon)){CFG.lat=o.lat;CFG.lon=o.lon;loadForecast();loadAlerts();build()}
+  // 24-hour history from Weather Underground's 5-minute summaries (yesterday + today)
+  const cut=Date.now()-864e5,all=merged.filter(x=>x.epoch*1000>=cut);
+  let cum=0,prevTot=null,prevDay=null;const T={time:[],t:[],w:[],g:[],r:[],p:[]};
+  all.forEach(x=>{const xi=x.imperial||{},ts=x.epoch*1000,day=new Date(ts).toDateString(),tot=xi.precipTotal;
+   if(tot!=null){if(prevDay===day&&prevTot!=null&&tot>=prevTot)cum+=tot-prevTot;else if(prevDay!==null&&prevDay!==day)cum+=tot;prevTot=tot;prevDay=day}
+   T.time.push(ts);T.t.push(xi.tempAvg);T.w.push(xi.windspeedAvg);T.g.push(xi.windgustHigh);T.r.push(cum);
+   T.p.push(xi.pressureMax!=null&&xi.pressureMin!=null?(xi.pressureMax+xi.pressureMin)/2:xi.pressureMax)});
+  T.time.push(Date.now());T.t.push(S.t);T.w.push(avg);T.g.push(gust);T.r.push(cum);T.p.push(S.p);
+  H={time:T.time,t:fillNull(T.t),w:T.w,g:T.g,r:T.r,p:fillNull(T.p)};
+  const r0=H.r.length?H.r[0]:0;H.r=H.r.map(x=>Math.max(0,(x||0)-r0));
+  // today's high and low from the 5-minute highs and lows, which catch the extremes the averages miss
+  WUHL=null;today.forEach(x=>{const xi=x.imperial||{};if(!WUHL)WUHL={hi:-1e9,lo:1e9,hiT:0,loT:0};
+   if(xi.tempHigh!=null&&xi.tempHigh>WUHL.hi){WUHL.hi=xi.tempHigh;WUHL.hiT=x.epoch*1000}
+   if(xi.tempLow!=null&&xi.tempLow<WUHL.lo){WUHL.lo=xi.tempLow;WUHL.loT=x.epoch*1000}});
+  if(WUHL&&S.t!=null){if(S.t>WUHL.hi){WUHL.hi=S.t;WUHL.hiT=0}if(S.t<WUHL.lo){WUHL.lo=S.t;WUHL.loT=0}}
+  samples=rec.map(x=>({d:x.winddirAvg})).filter(x=>x.d!=null).concat([{d:S.d}]);
+  last=obsT;const dot=$('dot');dot.classList.remove('on');void dot.offsetWidth;dot.classList.add('on');
+  if(skyKey()!==lastKey)build();
+  render()})
+ .catch(e=>{if(e.message==='key')wuShowSetup("Weather Underground didn't accept that station ID and key. Check both and try again.");else if(++pollFails>1)$('ago').textContent='no connection'})
+ .finally(()=>{wuBusy=false})}
+
 function clock(){
  const d=new Date(),t=fmtT(d).split(' ');
  $('clk').textContent=t[0];$('ampm').textContent=t[1];
  $('date').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
  if(CFG.lat!=null){const st=sunTimes(d,CFG.lat,CFG.lon);$('rise').textContent=fmtT(st.rise);$('set').textContent=fmtT(st.set)}
- if(pollFails<3){const s=Math.round((Date.now()-last)/1000);$('ago').textContent=!S.locked?'searching…':s<2?'just now':s>120?'no signal':s+' s ago'}
+ if(REMOTE){if(pollFails<2&&S.t!==undefined){const m=Math.round((Date.now()-last)/6e4);$('ago').textContent=m<1?'just now':m>30?'no recent data':m+' min ago'}}
+ else if(pollFails<3){const s=Math.round((Date.now()-last)/1000);$('ago').textContent=!S.locked?'searching…':s<2?'just now':s>120?'no signal':s+' s ago'}
  if(d.getSeconds()===0&&skyKey()!==lastKey)build();
  updNight()}
 
@@ -535,8 +628,24 @@ document.querySelectorAll('.tabs button').forEach(bt=>bt.addEventListener('click
 let rz=0;window.addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(drawChart)});
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{rmode=b.getAttribute('data-r');try{localStorage.setItem('rmode',rmode)}catch(e){}renderRain()}));
 $('night').addEventListener('click',()=>{wake=Date.now()+6e4;updNight()});
+if(REMOTE){
+ document.body.classList.add('remote');document.title='Backyard weather';
+ $('note').textContent='Loading from Weather Underground…';
+ wuLoadCfg();if(!WUC)wuShowSetup();
+ $('wuForm').addEventListener('submit',ev=>{ev.preventDefault();
+  const id=$('wuId').value.trim().toUpperCase(),key=$('wuKey').value.trim();
+  if(!id||!key){$('wuMsg').textContent='Enter both the station ID and the key.';return}
+  $('wuMsg').textContent='Checking…';
+  history.replaceState(null,'','#id='+encodeURIComponent(id)+'&key='+encodeURIComponent(key));wuLoadCfg();wuHistAt=0;wuYestDay='';wuPoll(true)});
+ document.addEventListener('click',ev=>{const a=ev.target.closest('a');if(!a)return;
+  if(a.id==='chgL'){ev.preventDefault();wuShowSetup()}
+  if(a.id==='shareL'){ev.preventDefault();const u=location.href;
+   if(navigator.share)navigator.share({title:'Backyard weather',url:u}).catch(()=>{});
+   else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>{a.textContent='Link copied'});}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wuPoll()});
+}
 buildCompass();moon(new Date());clock();build();poll();loadForecast();loadAlerts();
-setInterval(poll,2500);setInterval(clock,1000);setInterval(loadForecast,36e5);setInterval(loadObs,6e5);setInterval(loadAlerts,3e5);setInterval(()=>moon(new Date()),36e5);
+setInterval(poll,REMOTE?9e4:2500);setInterval(clock,1000);setInterval(loadForecast,36e5);setInterval(loadObs,6e5);setInterval(loadAlerts,3e5);setInterval(()=>moon(new Date()),36e5);
 </script>
 </body>
 </html>
