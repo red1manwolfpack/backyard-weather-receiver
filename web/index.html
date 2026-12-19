@@ -195,6 +195,8 @@ html,body{height:auto}
 <input id="wuId" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="for example KNCCITY123">
 <label for="wuKey">Weather Underground API key</label>
 <input id="wuKey" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="32 letters and numbers">
+<label for="wuName">Name for this page <span style="font-weight:400">(optional)</span></label>
+<input id="wuName" autocomplete="off" maxlength="40" placeholder="for example Smith Family Weather">
 <div class="msg" id="wuMsg"></div>
 <button type="submit">Show my weather</button>
 </form>
@@ -212,14 +214,16 @@ const CFG={lat:null,lon:null}; // set from the receiver's Settings page: sunrise
 const REMOTE=!!window.REMOTE_PAGE;
 let WUC=null,WUHL=null,wuHistAt=0,wuYest=null,wuYestDay='',wuNow=null,wuBusy=false;
 function wuLoadCfg(){
- const h=new URLSearchParams(location.hash.slice(1));let id=h.get('id'),key=h.get('key');
- try{if(id&&key){localStorage.setItem('wuId',id);localStorage.setItem('wuKey',key)}else{id=localStorage.getItem('wuId');key=localStorage.getItem('wuKey')}}catch(e){}
- WUC=id&&key?{id:id.trim().toUpperCase(),key:key.trim()}:null;
- if(WUC&&!h.get('key'))history.replaceState(null,'','#id='+encodeURIComponent(WUC.id)+'&key='+encodeURIComponent(WUC.key))}  // keep them in the address, so Add to Home Screen carries them over
+ const h=new URLSearchParams(location.hash.slice(1));let id=h.get('id'),key=h.get('key'),nm=h.get('name');
+ try{if(id&&key){localStorage.setItem('wuId',id);localStorage.setItem('wuKey',key);localStorage.setItem('wuName',nm||'')}else{id=localStorage.getItem('wuId');key=localStorage.getItem('wuKey');nm=localStorage.getItem('wuName')}}catch(e){}
+ WUC=id&&key?{id:id.trim().toUpperCase(),key:key.trim(),name:(nm||'').trim().slice(0,40)}:null;
+ if(WUC&&WUC.name)document.title=WUC.name;
+ if(WUC&&!h.get('key'))history.replaceState(null,'',wuHash(WUC.id,WUC.key,WUC.name))}
+function wuHash(id,key,nm){return '#id='+encodeURIComponent(id)+'&key='+encodeURIComponent(key)+(nm?'&name='+encodeURIComponent(nm):'')}  // keep them in the address, so Add to Home Screen carries them over
 function wuGet(path,extra){
  return fetch('https://api.weather.com/v2/pws/'+path+'?stationId='+encodeURIComponent(WUC.id)+'&format=json&units=e&numericPrecision=decimal&apiKey='+encodeURIComponent(WUC.key)+(extra||''),{cache:'no-store'})
   .then(r=>{if(r.status===401||r.status===403)throw new Error('key');if(r.status===204)return{observations:[]};if(!r.ok)throw new Error('http '+r.status);return r.json()})}
-function wuShowSetup(msg){const el=$('wuSetup');el.hidden=false;$('wuMsg').textContent=msg||'';if(WUC){$('wuId').value=WUC.id;$('wuKey').value=WUC.key}}
+function wuShowSetup(msg){const el=$('wuSetup');el.hidden=false;$('wuMsg').textContent=msg||'';if(WUC){$('wuId').value=WUC.id;$('wuKey').value=WUC.key;$('wuName').value=WUC.name||''}}
 const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
 const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 let seed=7;
@@ -588,7 +592,7 @@ function wuPoll(force){
   S={locked:true,t:num(im.temp),h:num(o.humidity),w:num(im.windSpeed),d:o.winddir==null?-1:o.winddir,avg:avg,g:Math.round(gust),peak:Math.round(peak),
      rr:num(im.precipRate)||0,rd:num(im.precipTotal)||0,ry:null,p:num(im.pressure),bme:true,batt:0,sig:0,wu:'ok',setup:false};
   $('stnN').textContent=o.stationID||WUC.id;
-  if(o.neighborhood)document.title=String(o.neighborhood).slice(0,40);  // the station's own name from Weather Underground
+  if(!WUC.name&&o.neighborhood)document.title=String(o.neighborhood).slice(0,40);
   if(o.lat!=null&&(CFG.lat!==o.lat||CFG.lon!==o.lon)){CFG.lat=o.lat;CFG.lon=o.lon;loadForecast();loadAlerts();build()}
   // 24-hour history from Weather Underground's 5-minute summaries (yesterday + today)
   const cut=Date.now()-864e5,all=merged.filter(x=>x.epoch*1000>=cut);
@@ -638,7 +642,8 @@ if(REMOTE){
   if(!id||!key){$('wuMsg').textContent='Enter both the station ID and the key.';return}
   if(!/^[0-9a-f]{32}$/i.test(key)){$('wuMsg').textContent=key.length<=12?"That looks like your Station Key (the short one on My Devices). This page needs the API key instead: the long one, about 32 letters and numbers, from API Keys in your Weather Underground profile menu.":"That doesn't look like a Weather Underground API key. It should be 32 letters and numbers, from API Keys in your profile menu.";return}
   $('wuMsg').textContent='Checking…';
-  history.replaceState(null,'','#id='+encodeURIComponent(id)+'&key='+encodeURIComponent(key));wuLoadCfg();wuHistAt=0;wuYestDay='';wuPoll(true)});
+  const nm=$('wuName').value.trim().slice(0,40);document.title=nm||'Backyard weather';
+  history.replaceState(null,'',wuHash(id,key,nm));wuLoadCfg();wuHistAt=0;wuYestDay='';wuPoll(true)});
  document.addEventListener('click',ev=>{const a=ev.target.closest('a');if(!a)return;
   if(a.id==='chgL'){ev.preventDefault();wuShowSetup()}
   if(a.id==='shareL'){ev.preventDefault();const u=location.href;
