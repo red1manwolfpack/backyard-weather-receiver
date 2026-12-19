@@ -635,6 +635,7 @@ if(REMOTE){
  $('wuForm').addEventListener('submit',ev=>{ev.preventDefault();
   const id=$('wuId').value.trim().toUpperCase(),key=$('wuKey').value.trim();
   if(!id||!key){$('wuMsg').textContent='Enter both the station ID and the key.';return}
+  if(!/^[0-9a-f]{32}$/i.test(key)){$('wuMsg').textContent=key.length<=12?"That looks like your Station Key (the short one on My Devices). This page needs the API key instead: the long one, about 32 letters and numbers, from API Keys in your Weather Underground profile menu.":"That doesn't look like a Weather Underground API key. It should be 32 letters and numbers, from API Keys in your profile menu.";return}
   $('wuMsg').textContent='Checking…';
   history.replaceState(null,'','#id='+encodeURIComponent(id)+'&key='+encodeURIComponent(key));wuLoadCfg();wuHistAt=0;wuYestDay='';wuPoll(true)});
  document.addEventListener('click',ev=>{const a=ev.target.closest('a');if(!a)return;
