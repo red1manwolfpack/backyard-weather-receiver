@@ -10,7 +10,8 @@
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
-<title>Backyard weather console</title>
+<title>Home Weather</title>
+<meta property="og:title" content="Home Weather">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -638,7 +639,7 @@ let rz=0;window.addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=reque
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{rmode=b.getAttribute('data-r');try{localStorage.setItem('rmode',rmode)}catch(e){}renderRain()}));
 $('night').addEventListener('click',()=>{wake=Date.now()+6e4;updNight()});
 if(REMOTE){
- document.body.classList.add('remote');document.title='Backyard weather';
+ document.body.classList.add('remote');document.title='Home Weather';
  $('note').textContent='Loading from Weather Underground…';
  wuLoadCfg();if(!WUC)wuShowSetup();
  $('wuForm').addEventListener('submit',ev=>{ev.preventDefault();
@@ -646,12 +647,12 @@ if(REMOTE){
   if(!id||!key){$('wuMsg').textContent='Enter both the station ID and the key.';return}
   if(!/^[0-9a-f]{32}$/i.test(key)){$('wuMsg').textContent=key.length<=12?"That looks like your Station Key (the short one on My Devices). This page needs the API key instead: the long one, about 32 letters and numbers, from API Keys in your Weather Underground profile menu.":"That doesn't look like a Weather Underground API key. It should be 32 letters and numbers, from API Keys in your profile menu.";return}
   $('wuMsg').textContent='Checking…';
-  const nm=$('wuName').value.trim().slice(0,40);document.title=nm||'Backyard weather';
+  const nm=$('wuName').value.trim().slice(0,40);document.title=nm||'Home Weather';
   history.replaceState(null,'',wuHash(id,key,nm));wuLoadCfg();wuHistAt=0;wuYestDay='';wuPoll(true)});
  document.addEventListener('click',ev=>{const a=ev.target.closest('a');if(!a)return;
   if(a.id==='chgL'){ev.preventDefault();wuShowSetup()}
   if(a.id==='shareL'){ev.preventDefault();const u=location.href;
-   if(navigator.share)navigator.share({title:document.title,url:u}).catch(()=>{});
+   if(navigator.share)navigator.share(WUC&&WUC.name?{title:WUC.name,text:WUC.name,url:u}:{title:document.title,url:u}).catch(()=>{});
    else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>{a.textContent='Link copied'});}});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wuPoll()});
 }
