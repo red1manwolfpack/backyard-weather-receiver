@@ -145,6 +145,8 @@ Your station ID and key are saved only on your phone, and in the link you share.
 
 What's different from the tablet: readings update every couple of minutes instead of every few seconds, there's no indoor card, no yearly rain total, and no bedside night view. It works with any Weather Underground station, not just this receiver.
 
+**Outside the US:** choose **Metric** under Units on the setup screen for °C, km/h, mm, hPa and a 24-hour clock. The 7-day forecast and sky description come from Open-Meteo, a free worldwide forecast service, instead of the US National Weather Service. Weather alerts are US only. (The receiver itself is for US 915 MHz stations; the phone page works with any Weather Underground station in the world.)
+
 ## Troubleshooting
 
 - **The install page doesn't list the board:** try a different USB cable first, because charge-only cables are the most common cause. Use Chrome or Edge. On Windows, you may need the board's USB driver (search for "WCH CH9102 driver").

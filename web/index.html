@@ -195,6 +195,9 @@ html,body{height:auto}
 <input id="wuId" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="for example KNCCITY123">
 <label for="wuKey">Weather Underground API key</label>
 <input id="wuKey" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="32 letters and numbers">
+<label for="wuUnits">Units</label>
+<select id="wuUnits" style="width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff">
+<option value="us">US: °F, mph, inches</option><option value="m">Metric: °C, km/h, mm, hPa</option></select>
 <label for="wuName">Name for this page <span style="font-weight:400">(optional)</span></label>
 <input id="wuName" autocomplete="off" maxlength="40" placeholder="for example Smith Family Weather">
 <div class="msg" id="wuMsg"></div>
@@ -214,16 +217,26 @@ const CFG={lat:null,lon:null}; // set from the receiver's Settings page: sunrise
 const REMOTE=!!window.REMOTE_PAGE;
 let WUC=null,WUHL=null,wuHistAt=0,wuYest=null,wuYestDay='',wuNow=null,wuBusy=false;
 function wuLoadCfg(){
- const h=new URLSearchParams(location.hash.slice(1));let id=h.get('id'),key=h.get('key'),nm=h.get('name');
- try{if(id&&key){localStorage.setItem('wuId',id);localStorage.setItem('wuKey',key);localStorage.setItem('wuName',nm||'')}else{id=localStorage.getItem('wuId');key=localStorage.getItem('wuKey');nm=localStorage.getItem('wuName')}}catch(e){}
- WUC=id&&key?{id:id.trim().toUpperCase(),key:key.trim(),name:(nm||'').trim().slice(0,40)}:null;
+ const h=new URLSearchParams(location.hash.slice(1));let id=h.get('id'),key=h.get('key'),nm=h.get('name'),un=h.get('u');
+ try{if(id&&key){localStorage.setItem('wuId',id);localStorage.setItem('wuKey',key);localStorage.setItem('wuName',nm||'');localStorage.setItem('wuUnits',un||'')}else{id=localStorage.getItem('wuId');key=localStorage.getItem('wuKey');nm=localStorage.getItem('wuName');un=localStorage.getItem('wuUnits')}}catch(e){}
+ WUC=id&&key?{id:id.trim().toUpperCase(),key:key.trim(),name:(nm||'').trim().slice(0,40),u:un==='m'?'m':''}:null;
+ setUnits(!!(WUC&&WUC.u==='m'));
  if(WUC&&WUC.name)document.title=WUC.name;
- if(WUC&&!h.get('key'))history.replaceState(null,'',wuHash(WUC.id,WUC.key,WUC.name))}
-function wuHash(id,key,nm){return '#id='+encodeURIComponent(id)+'&key='+encodeURIComponent(key)+(nm?'&name='+encodeURIComponent(nm):'')}  // keep them in the address, so Add to Home Screen carries them over
+ if(WUC&&!h.get('key'))history.replaceState(null,'',wuHash(WUC.id,WUC.key,WUC.name,WUC.u))}
+function wuHash(id,key,nm,u){return '#id='+encodeURIComponent(id)+'&key='+encodeURIComponent(key)+(nm?'&name='+encodeURIComponent(nm):'')+(u==='m'?'&u=m':'')}
+function setUnits(m){if(MET===m)return;MET=m;
+ document.querySelector('.big .deg').textContent=m?'°C':'°F';
+ document.querySelector('#baro+small').textContent=m?'hPa':'inHg';
+ const cu=$('cUnit');if(cu)cu.textContent=m?'km/h':'mph';
+ lastChart=0;if(S.t!==undefined)render();clock()}  // keep them in the address, so Add to Home Screen carries them over
 function wuGet(path,extra){
  return fetch('https://api.weather.com/v2/pws/'+path+'?stationId='+encodeURIComponent(WUC.id)+'&format=json&units=e&numericPrecision=decimal&apiKey='+encodeURIComponent(WUC.key)+(extra||''),{cache:'no-store'})
   .then(r=>{if(r.status===401||r.status===403)throw new Error('key');if(r.status===204)return{observations:[]};if(!r.ok)throw new Error('http '+r.status);return r.json()})}
-function wuShowSetup(msg){const el=$('wuSetup');el.hidden=false;$('wuMsg').textContent=msg||'';if(WUC){$('wuId').value=WUC.id;$('wuKey').value=WUC.key;$('wuName').value=WUC.name||''}}
+function wuShowSetup(msg){const el=$('wuSetup');el.hidden=false;$('wuMsg').textContent=msg||'';if(WUC){$('wuId').value=WUC.id;$('wuKey').value=WUC.key;$('wuName').value=WUC.name||'';$('wuUnits').value=WUC.u==='m'?'m':'us'}}
+// Units: everything is kept in US units inside; metric is converted only for display.
+let MET=false;
+const cT=v=>v==null?null:MET?(v-32)*5/9:v, cW=v=>v==null?null:MET?v*1.609344:v, cR=v=>v==null?null:MET?v*25.4:v, cP=v=>v==null?null:MET?v*33.8639:v;
+const uW=()=>MET?' km/h':' mph', uR=()=>MET?' mm':' in', rDec=()=>MET?1:2;
 const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
 const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 let seed=7;
@@ -253,7 +266,7 @@ const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','
 const TABS={t:{u:'°',dec:1},w:{u:' mph',dec:0},r:{u:' in',dec:2},p:{u:' in',dec:2}};
 let scene='auto',cur='day',S={},H={},samples=[],last=Date.now(),tab='t',shown=null,target=0,anim=false;
 
-const fmtT=d=>{let h=d.getHours(),m=d.getMinutes();const ap=h<12?'am':'pm';h=h%12||12;return h+':'+(m<10?'0':'')+m+' '+ap};
+const fmtT=d=>{let h=d.getHours(),m=d.getMinutes();if(typeof MET!=='undefined'&&MET)return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;const ap=h<12?'am':'pm';h=h%12||12;return h+':'+(m<10?'0':'')+m+' '+ap};
 const ang=(a,b)=>((a-b+540)%360)-180;
 const dirName=d=>DIRS[Math.round(d/22.5)%16];
 const beaufort=w=>w<1?'Calm':w<4?'Light air':w<8?'Light breeze':w<13?'Gentle breeze':w<19?'Moderate breeze':w<25?'Fresh breeze':w<32?'Strong breeze':w<39?'Near gale':w<47?'Gale':'Strong gale';
@@ -378,7 +391,7 @@ function buildCompass(){
  [['N',0],['E',90],['S',180],['W',270]].forEach(x=>{t+=`<text x="${px(104,x[1])}" y="${(+py(104,x[1])+7).toFixed(1)}" class="cl">${x[0]}</text>`});
  t+='<path id="cRange" fill="none" stroke="#ffc65c" stroke-width="6" stroke-linecap="round" opacity=".75"/>';
  t+='<g id="cArrow"><path d="M146 4H174L160 30Z" fill="#ffc65c"/></g>';
- t+='<text x="160" y="106" class="cs" id="cAvg">10-min avg</text><text x="160" y="194" class="cbig" id="cSpd">0</text><text x="160" y="228" class="cs">mph</text>';
+ t+='<text x="160" y="106" class="cs" id="cAvg">10-min avg</text><text x="160" y="194" class="cbig" id="cSpd">0</text><text x="160" y="228" class="cs" id="cUnit">'+(MET?'km/h':'mph')+'</text>';
  $('compass').innerHTML=t}
 function arc(a0,a1){const r=155,big=a1-a0>180?1:0;return`M${px(r,a0)} ${py(r,a0)}A${r} ${r} 0 ${big} 1 ${px(r,a1)} ${py(r,a1)}`}
 function paintDir(){$('cArrow').setAttribute('transform',`rotate(${shown.toFixed(1)} 160 160)`)}
@@ -391,50 +404,50 @@ function setDir(d){target=d;if(shown===null||reduce){shown=d;paintDir();return}i
 let rmode='d';try{rmode=localStorage.getItem('rmode')||'d'}catch(e){}
 function renderRain(){
  if(REMOTE)rmode='d';
- const fx=v=>v==null?'--':v.toFixed(2),day=rmode==='d';
- $('rBig').textContent=fx(day?S.rd:S.ry);$('rBig').classList.toggle('amber',day&&S.rd>=0.01);$('rUnit').textContent=day?'in today':'in this year';
- $('rSub').textContent=REMOTE?fx(S.rr)+' in/hr':fx(S.rr)+' in/hr · '+(day?fx(S.ry)+' in this year':fx(S.rd)+' in today');
+ const fx=v=>v==null?'--':cR(v).toFixed(rDec()),day=rmode==='d',U=MET?'mm':'in';
+ $('rBig').textContent=fx(day?S.rd:S.ry);$('rBig').classList.toggle('amber',day&&S.rd>=0.01);$('rUnit').textContent=U+(day?' today':' this year');
+ $('rSub').textContent=REMOTE?fx(S.rr)+' '+U+'/hr':fx(S.rr)+' in/hr · '+(day?fx(S.ry)+' in this year':fx(S.rd)+' in today');
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.getAttribute('data-r')===rmode?'true':'false'))}
 function render(){
  const fx=(v,k)=>v==null?'--':v.toFixed(k),n=H.t.length;
  const avg=S.avg==null?(S.w||0):S.avg;
- $('temp').textContent=fx(S.t,1);
+ $('temp').textContent=fx(cT(S.t),1);
  $('cond').textContent=condText();
  const mid=new Date();mid.setHours(0,0,0,0);
  let hiI=-1,loI=-1;
  H.t.forEach((v,i)=>{if(v==null||H.time[i]<mid.getTime())return;if(hiI<0||v>H.t[hiI])hiI=i;if(loI<0||v<H.t[loI])loI=i});
- $('hiV').textContent=hiI<0?'--':H.t[hiI].toFixed(1)+'°';$('hiT').textContent=hiI<0?'':hiI===n-1?'now':fmtT(new Date(H.time[hiI]));
- $('loV').textContent=loI<0?'--':H.t[loI].toFixed(1)+'°';$('loT').textContent=loI<0?'':loI===n-1?'now':fmtT(new Date(H.time[loI]));
+ $('hiV').textContent=hiI<0?'--':cT(H.t[hiI]).toFixed(1)+'°';$('hiT').textContent=hiI<0?'':hiI===n-1?'now':fmtT(new Date(H.time[hiI]));
+ $('loV').textContent=loI<0?'--':cT(H.t[loI]).toFixed(1)+'°';$('loT').textContent=loI<0?'':loI===n-1?'now':fmtT(new Date(H.time[loI]));
  if(REMOTE&&WUHL&&WUHL.hi>-1e8){
-  $('hiV').textContent=WUHL.hi.toFixed(1)+'°';$('hiT').textContent=WUHL.hiT?fmtT(new Date(WUHL.hiT)):'now';
-  $('loV').textContent=WUHL.lo.toFixed(1)+'°';$('loT').textContent=WUHL.loT?fmtT(new Date(WUHL.loT)):'now'}
+  $('hiV').textContent=cT(WUHL.hi).toFixed(1)+'°';$('hiT').textContent=WUHL.hiT?fmtT(new Date(WUHL.hiT)):'now';
+  $('loV').textContent=cT(WUHL.lo).toFixed(1)+'°';$('loT').textContent=WUHL.loT?fmtT(new Date(WUHL.loT)):'now'}
  const hasTH=S.t!=null&&S.h!=null;
- $('feels').textContent=S.t==null?'--':Math.round(feels(S.t,S.h==null?50:S.h,avg))+'°';
+ $('feels').textContent=S.t==null?'--':Math.round(cT(feels(S.t,S.h==null?50:S.h,avg)))+'°';
  $('hum').textContent=S.h==null?'--':Math.round(S.h)+'%';
- $('dew').textContent=hasTH?Math.round(dew(S.t,S.h))+'°':'--';
+ $('dew').textContent=hasTH?Math.round(cT(dew(S.t,S.h)))+'°':'--';
  if(S.p==null){$('baro').textContent='--';$('baroT').textContent=S.bme?'Measuring…':'Indoor sensor not connected yet'}
  else{
-  $('baro').textContent=S.p.toFixed(2);
+  $('baro').textContent=MET?cP(S.p).toFixed(0):S.p.toFixed(2);
   let j=-1;const ago=Date.now()-3*36e5;H.time.forEach((tm,i)=>{if(tm<=ago+6e5&&H.p[i]!=null)j=i});
   if(j<0)$('baroT').textContent='Trend shows after 3 hours of readings';
   else{const dp=S.p-H.p[j],ad=Math.abs(dp),dirw=dp>0?'Rising':'Falling';
-   $('baroT').textContent=(ad<.02?'Steady':ad<.06?dirw+' slowly':ad<.11?dirw:dirw+' quickly')+' · '+(dp>=0?'+':'−')+ad.toFixed(2)+' in over 3 hours'}}
+   $('baroT').textContent=(ad<.02?'Steady':ad<.06?dirw+' slowly':ad<.11?dirw:dirw+' quickly')+' · '+(dp>=0?'+':'−')+(MET?cP(ad).toFixed(1)+' hPa':ad.toFixed(2)+' in')+' over 3 hours'}}
  $('tin').textContent=S.ti==null?'--':S.ti.toFixed(1)+'°';$('hin').textContent=S.hi==null?'--':Math.round(S.hi)+'%';
  $('inNote').textContent=S.bme?'Temperature · Humidity':'Indoor sensor not connected yet';
  renderRain();
- $('cSpd').textContent=S.w==null?'--':Math.round(S.w);$('cAvg').textContent='10-min avg '+Math.round(avg);
+ $('cSpd').textContent=S.w==null?'--':Math.round(cW(S.w));$('cAvg').textContent='10-min avg '+Math.round(cW(avg));
  const hasD=S.d!=null&&S.d>=0;
  const calm=(S.w||0)<1&&avg<1&&(S.g||0)<1;
  $('wDir').textContent=calm?'No wind':hasD?dirName(S.d)+' '+Math.round(S.d)+'°':'--';
  $('cArrow').style.opacity=calm?.35:1;$('cRange').style.opacity=calm?0:'';$('wDesc').textContent=beaufort(S.w||0);
- $('wGust').textContent=(S.g||0)+' mph';$('wPeak').textContent=(S.peak||0)+' mph';$('wPeak').classList.toggle('amber',(S.peak||0)>=25);
+ $('wGust').textContent=Math.round(cW(S.g||0))+uW();$('wPeak').textContent=Math.round(cW(S.peak||0))+uW();$('wPeak').classList.toggle('amber',(S.peak||0)>=25);
  if(hasD){
   let lo=0,hi=0;samples.forEach(x=>{const a=ang(x.d,S.d);if(a<lo)lo=a;if(a>hi)hi=a});
   if(hi-lo<6){lo-=3;hi+=3}
   $('cRange').setAttribute('d',arc(S.d+lo,S.d+hi));
   setDir(S.d)}
  if(REMOTE){$('pill2').hidden=true;
-  $('note').innerHTML='From Weather Underground · Forecast from the National Weather Service · <a href="#" id="shareL" style="color:inherit">Share link</a> · <a href="#" id="chgL" style="color:inherit">Change station</a>';
+  $('note').innerHTML='From Weather Underground · Forecast from '+(FCSRC==='om'?'Open-Meteo':'the National Weather Service')+' · <a href="#" id="shareL" style="color:inherit">Share link</a> · <a href="#" id="chgL" style="color:inherit">Change station</a>';
   if(Date.now()-lastChart>3e4||H.time.length!==lastLen)drawChart();return}
  $('pill2').textContent='Transmitter battery '+(S.batt?'LOW':'OK')+' · Signal '+S.sig+'%';
  $('note').innerHTML=(S.setup?'<b>Setup isn\'t finished.</b> ':'Forecast from the National Weather Service · Weather Underground upload: '+String(S.wu).replace(/[<>&"]/g,'')+' · ')+'<a href="/setup" style="color:inherit">Settings</a>';
@@ -449,20 +462,22 @@ const ICON={sun:SUN(24,24,9),cloud:CLOUD,partly:SUN(18,17,7)+CLOUD,
  rain:CLOUD+'<path d="M17 39l-2 5M25 39l-2 5M33 39l-2 5" stroke="#8fd0ff" stroke-width="2.5" stroke-linecap="round"/>',
  snow:CLOUD+'<g fill="#fff"><circle cx="16" cy="42" r="2"/><circle cx="24" cy="44" r="2"/><circle cx="32" cy="42" r="2"/></g>'};
 function drawForecast(){
- if(!FC.length){$('fc').innerHTML='<p class="fcmsg">Loading the National Weather Service forecast…</p>';$('ctitle').textContent='Next 7 days';return}
- $('fc').innerHTML=FC.map(f=>{const ic=fcIcon(f.txt);return `<div><span class="dn2">${f.short}</span><svg viewBox="0 0 48 48" aria-hidden="true">${ICON[ic]}</svg><span class="tt"><b>${f.hi==null?'—':f.hi+'°'}</b><span>${f.lo==null?'—':f.lo+'°'}</span></span><span class="pp${f.pop>=50?' wet':''}">${f.pop?f.pop+'% '+(ic==='snow'?'snow':'rain'):f.txt.split(' then ')[0]}</span></div>`}).join('');
+ if(!FC.length){$('fc').innerHTML='<p class="fcmsg">Loading the forecast…</p>';$('ctitle').textContent='Next 7 days';return}
+ $('fc').innerHTML=FC.map(f=>{const ic=fcIcon(f.txt);return `<div><span class="dn2">${f.short}</span><svg viewBox="0 0 48 48" aria-hidden="true">${ICON[ic]}</svg><span class="tt"><b>${f.hi==null?'—':Math.round(cT(f.hi))+'°'}</b><span>${f.lo==null?'—':Math.round(cT(f.lo))+'°'}</span></span><span class="pp${f.pop>=50?' wet':''}">${f.pop?f.pop+'% '+(ic==='snow'?'snow':'rain'):f.txt.split(' then ')[0]}</span></div>`}).join('');
  const wet=FC.findIndex(f=>f.pop>=60);let hi=-1;FC.forEach((f,i)=>{if(f.hi!=null&&(hi<0||f.hi>FC[hi].hi))hi=i});
- $('ctitle').textContent='Next 7 days: '+(wet>=0?(fcIcon(FC[wet].txt)==='snow'?'snow':'rain')+' likely '+FC[wet].long+(hi>=0?', ':''):'')+(hi>=0?'warmest '+FC[hi].long+' at '+FC[hi].hi+'°':'')}
+ $('ctitle').textContent='Next 7 days: '+(wet>=0?(fcIcon(FC[wet].txt)==='snow'?'snow':'rain')+' likely '+FC[wet].long+(hi>=0?', ':''):'')+(hi>=0?'warmest '+FC[hi].long+' at '+Math.round(cT(FC[hi].hi))+'°':'')}
 function drawChart(){
  lastChart=Date.now();lastLen=H.time?H.time.length:0;
  const isF=tab==='f';$('fc').hidden=!isF;$('chart').style.display=isF?'none':'';
  if(isF){drawForecast();return}
  const s=$('chart'),W=s.clientWidth,Hh=s.clientHeight;if(!W||!Hh)return;
- const d=H[tab]||[],n=d.length,T=TABS[tab],small=W<520;
+ const CV=tab==='t'?cT:tab==='w'?cW:tab==='r'?cR:tab==='p'?cP:(v=>v);
+ const d=(H[tab]||[]).map(CV),n=d.length,small=W<520;
+ const T=MET?{t:{u:'°',dec:1},w:{u:' km/h',dec:0},r:{u:' mm',dec:1},p:{u:' hPa',dec:0}}[tab]:TABS[tab];
  if(n<2){s.innerHTML='';$('ctitle').textContent='24 hours: fills in every 15 minutes';return}
  let lo=Math.min.apply(null,d),hi=Math.max.apply(null,d);
- if(tab==='r'){lo=0;hi=Math.max(hi,.1)}
- const G=tab==='w'?(H.g||[]):[];const gN=G.filter(v=>v!=null).length;let gi=-1;G.forEach((v,i)=>{if(v!=null&&(gi<0||v>=G[gi]))gi=i});
+ if(tab==='r'){lo=0;hi=Math.max(hi,MET?2.5:.1)}
+ const G=tab==='w'?(H.g||[]).map(v=>v==null?null:cW(v)):[];const gN=G.filter(v=>v!=null).length;let gi=-1;G.forEach((v,i)=>{if(v!=null&&(gi<0||v>=G[gi]))gi=i});
  if(tab==='w'){lo=0;if(gN>=4)hi=Math.max(hi,G[gi])}
  const sp=(hi-lo)||1;
  if(tab==='t'||tab==='p')lo-=sp*.18;
@@ -472,7 +487,7 @@ function drawChart(){
  let g='<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>';
  for(let j=0;j<=2;j++){const v=lo+(hi-lo)*(j+.5)/3,yy=y(v).toFixed(1);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.13)"/><text x="${L-8}" y="${+yy+4}" text-anchor="end" class="ax">${v.toFixed(T.dec)}</text>`}
  H.time.forEach((tm,i)=>{const dt=new Date(tm),h=dt.getHours();if(dt.getMinutes()||h%6||(small&&h%12))return;const xx=x(i);if(xx<L+20||xx>W-R-20)return;
-  g+=`<line x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${Tp}" y2="${Hh-B}" stroke="rgba(255,255,255,.1)"/><text x="${xx.toFixed(1)}" y="${Hh-6}" text-anchor="middle" class="ax">${h===0?'midnight':h===12?'noon':h===6?'6 am':'6 pm'}</text>`});
+  g+=`<line x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${Tp}" y2="${Hh-B}" stroke="rgba(255,255,255,.1)"/><text x="${xx.toFixed(1)}" y="${Hh-6}" text-anchor="middle" class="ax">${MET?(h<10?'0':'')+h+':00':h===0?'midnight':h===12?'noon':h===6?'6 am':'6 pm'}</text>`});
  const pts=d.map((v,i)=>x(i).toFixed(1)+' '+y(v).toFixed(1));
  g+=`<path d="M${pts.join('L')}L${x(n-1).toFixed(1)} ${Hh-B}L${L} ${Hh-B}Z" fill="url(#ga)"/><path d="M${pts.join('L')}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
  if(gN>=4){let p='',on=false;G.forEach((v,i)=>{if(v==null){on=false;return}p+=(on?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);on=true});
@@ -481,7 +496,7 @@ function drawChart(){
  const fmt=v=>v.toFixed(T.dec)+T.u;
  let mi=0,ma=0;d.forEach((v,i)=>{if(v<d[mi])mi=i;if(v>=d[ma])ma=i});
  if(!small&&(tab==='t'||tab==='w')){
-  if(tab==='w'&&gN>=4){if(gi<n-8)g+=`<circle cx="${x(gi)}" cy="${y(G[gi])}" r="4" fill="#ffc65c"/><text x="${x(gi)}" y="${y(G[gi])-10}" text-anchor="middle" class="an">Gust ${Math.round(G[gi])} mph</text>`}
+  if(tab==='w'&&gN>=4){if(gi<n-8)g+=`<circle cx="${x(gi)}" cy="${y(G[gi])}" r="4" fill="#ffc65c"/><text x="${x(gi)}" y="${y(G[gi])-10}" text-anchor="middle" class="an">Gust ${Math.round(G[gi])}${uW()}</text>`}
   else if(ma<n-8)g+=`<circle cx="${x(ma)}" cy="${y(d[ma])}" r="4" fill="#ffc65c"/><text x="${x(ma)}" y="${y(d[ma])-10}" text-anchor="middle" class="an">${tab==='w'?'Avg ':'High '}${fmt(d[ma])}</text>`;
   if(tab==='t'&&mi<n-8)g+=`<circle cx="${x(mi)}" cy="${y(d[mi])}" r="4" fill="#a6d8ff"/><text x="${x(mi)}" y="${y(d[mi])+22}" text-anchor="middle" class="an">Low ${fmt(d[mi])}</text>`}
  const nx=x(n-1),ny=y(d[n-1]);
@@ -491,8 +506,8 @@ function drawChart(){
  const at=i=>fmtT(new Date(H.time[i]));
  const tot=d[n-1]-d[0];
  $('ctitle').textContent=tab==='t'?`24 hours: low ${d[mi].toFixed(1)}° ${at(mi)} · high ${d[ma].toFixed(1)}° ${at(ma)}`:
-  tab==='w'?`24 hours: average up to ${Math.round(d[ma])} mph`+(gN>=4?` · gusts up to ${Math.round(G[gi])} mph`:''):
-  tab==='r'?(tot>0?`24 hours: ${tot.toFixed(2)} in of rain`:'24 hours: no rain'):
+  tab==='w'?`24 hours: average up to ${Math.round(d[ma])}${uW()}`+(gN>=4?` · gusts up to ${Math.round(G[gi])}${uW()}`:''):
+  tab==='r'?(tot>0?`24 hours: ${tot.toFixed(rDec())}${uR()} of rain`:'24 hours: no rain'):
   `24 hours: ${$('baroT').textContent.split(' · ')[0].toLowerCase()} now`}
 
 let pollFails=0,lastAge=-1;
@@ -516,6 +531,7 @@ function poll(){
   render()}).catch(()=>{if(++pollFails>2)$('ago').textContent='receiver not reachable'})}
 
 function loadObs(){
+ if(FCSRC==='om')return loadWorld();
  if(!STN)return;
  fetch(STN).then(r=>r.json()).then(j=>{const sp=j.features[0].properties;
   if(!ZONES){ZONES=[sp.forecast,sp.county].filter(Boolean).map(u=>u.split('/').pop()).join(',');loadAlerts()}  // the nearest station's county: a location on the water has only marine zones
@@ -537,9 +553,29 @@ function showAlert(){
  const e=ALERT.end?new Date(ALERT.end):null,same=e&&e.toDateString()===new Date().toDateString();
  el.textContent='⚠ '+ALERT.ev+(e?' until '+(same?'':e.toLocaleDateString('en-US',{weekday:'short'})+' ')+fmtT(e):'');
  el.title=ALERT.hd;el.hidden=false;$('pill2').hidden=!S.batt}
+let FCSRC='nws';
+// Outside the US: forecast, current sky and visibility from Open-Meteo (free, no key). No weather alerts there.
+const WMO={0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Cloudy',45:'Fog',48:'Fog',51:'Light Drizzle',53:'Drizzle',55:'Drizzle',56:'Freezing Drizzle',57:'Freezing Drizzle',
+ 61:'Light Rain',63:'Rain',65:'Heavy Rain',66:'Freezing Rain',67:'Freezing Rain',71:'Light Snow',73:'Snow',75:'Heavy Snow',77:'Snow',80:'Rain Showers',81:'Rain Showers',82:'Heavy Rain Showers',
+ 85:'Snow Showers',86:'Snow Showers',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'};
+function loadWorld(){
+ FCSRC='om';
+ fetch('https://api.open-meteo.com/v1/forecast?latitude='+CFG.lat+'&longitude='+CFG.lon+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&current=weather_code,cloud_cover,visibility&temperature_unit=fahrenheit&timezone=auto&forecast_days=7')
+ .then(r=>{if(!r.ok)throw new Error('om '+r.status);return r.json()}).then(j=>{
+  const c=j.current||{},cc=c.cloud_cover;
+  OBS=WMO[c.weather_code]||'';OBSt=Date.now();NOWF=OBS;
+  OBSD={vis:c.visibility==null?null:c.visibility,ws:null,wg:null,layers:cc==null?[]:[cc>=88?'OVC':cc>=60?'BKN':cc>=25?'SCT':cc>=6?'FEW':'CLR']};
+  const D=j.daily||{},days=[];
+  (D.time||[]).forEach((t,i)=>{const dt=new Date(t+'T12:00');
+   const short=i===0?'Today':dt.toLocaleDateString('en-US',{weekday:'short'}),long=i===0?'today':dt.toLocaleDateString('en-US',{weekday:'long'});
+   const txt=(WMO[D.weather_code[i]]||'').replace('Clear','Sunny');
+   days.push({short:short,long:long,hi:D.temperature_2m_max[i]==null?null:Math.round(D.temperature_2m_max[i]),lo:D.temperature_2m_min[i]==null?null:Math.round(D.temperature_2m_min[i]),txt:txt,pop:D.precipitation_probability_max?D.precipitation_probability_max[i]||0:0})});
+  FC=days;if(tab==='f')drawChart();if(skyKey()!==lastKey)build();render()})
+ .catch(()=>{})}
 function loadForecast(){
  if(CFG.lat==null)return;
- fetch('https://api.weather.gov/points/'+CFG.lat+','+CFG.lon).then(r=>r.json()).then(j=>{
+ if(REMOTE&&FCSRC==='om')return loadWorld();
+ fetch('https://api.weather.gov/points/'+CFG.lat+','+CFG.lon).then(r=>{if(REMOTE&&r.status===404)throw new Error('outside');return r.json()}).then(j=>{
   const p=j.properties;
   STN=p.observationStations;loadObs();
   fetch(p.forecastHourly).then(r=>r.json()).then(h=>{NOWF=h.properties.periods[0].shortForecast;if(skyKey()!==lastKey)build();render()}).catch(()=>{});
@@ -553,7 +589,7 @@ function loadForecast(){
    if(x.isDaytime)days.push({short:short,long:long,hi:x.temperature,lo:null,txt:x.shortForecast,pop:pop});
    else if(days.length&&days[days.length-1].lo==null){const d=days[days.length-1];d.lo=x.temperature;d.pop=Math.max(d.pop,pop)}
    else days.push({short:short,long:long,hi:null,lo:x.temperature,txt:x.shortForecast,pop:pop})});
-  FC=days.slice(0,7);if(tab==='f')drawChart()}).catch(()=>{setTimeout(loadForecast,6e5)})}
+  FC=days.slice(0,7);if(tab==='f')drawChart()}).catch(e=>{if(e&&e.message==='outside')loadWorld();else setTimeout(loadForecast,6e5)})}
 
 let wake=0;
 const forceNight=/night=1/.test(location.search),noNight=/night=0/.test(location.search);
@@ -618,7 +654,7 @@ function wuPoll(force){
 
 function clock(){
  const d=new Date(),t=fmtT(d).split(' ');
- $('clk').textContent=t[0];$('ampm').textContent=t[1];
+ $('clk').textContent=t[0];$('ampm').textContent=t[1]||'';
  $('date').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
  if(CFG.lat!=null){const st=sunTimes(d,CFG.lat,CFG.lon);$('rise').textContent=fmtT(st.rise);$('set').textContent=fmtT(st.set)}
  if(REMOTE){if(pollFails<2&&S.t!==undefined){const m=Math.round((Date.now()-last)/6e4);$('ago').textContent=m<1?'just now':m>30?'no recent data':m+' min ago'}}
@@ -643,7 +679,7 @@ if(REMOTE){
   if(!/^[0-9a-f]{32}$/i.test(key)){$('wuMsg').textContent=key.length<=12?"That looks like your Station Key (the short one on My Devices). This page needs the API key instead: the long one, about 32 letters and numbers, from API Keys in your Weather Underground profile menu.":"That doesn't look like a Weather Underground API key. It should be 32 letters and numbers, from API Keys in your profile menu.";return}
   $('wuMsg').textContent='Checking…';
   const nm=$('wuName').value.trim().slice(0,40);document.title=nm||'Home Weather';
-  history.replaceState(null,'',wuHash(id,key,nm));wuLoadCfg();wuHistAt=0;wuYestDay='';wuPoll(true)});
+  history.replaceState(null,'',wuHash(id,key,nm,$('wuUnits').value==='m'?'m':''));wuLoadCfg();wuHistAt=0;wuYestDay='';wuPoll(true)});
  document.addEventListener('click',ev=>{const a=ev.target.closest('a');if(!a)return;
   if(a.id==='chgL'){ev.preventDefault();wuShowSetup()}
   if(a.id==='shareL'){ev.preventDefault();const u=location.href;

@@ -3,6 +3,8 @@
 ## Phone page, December 2026
 - New phone page at `docs/phone/` (https://red1manwolfpack.github.io/backyard-weather-receiver/phone/): the same dashboard, reading any station from the Weather Underground API with the owner's free read-only API key, so it works away from home. One-time setup screen; the station ID and key are saved on the device and carried in the page link (after the `#`, which is never sent to GitHub), so "Share link" lets family open it with nothing to type. 24-hour charts and today's high and low come from Weather Underground's 5-minute history.
 - Optional page name on the setup screen, carried in the shared link, used for the page title and the share message. The link preview in Messages shows the page's fixed title, "Home Weather".
+- Units choice on the setup screen: US (°F, mph, inches) or Metric (°C, km/h, mm, hPa, 24-hour clock), carried in the shared link.
+- Works worldwide: outside the US (where the National Weather Service has no forecast) the 7-day forecast and current sky come from Open-Meteo. Weather alerts stay US only.
 - Its own Home Screen icon (sky, sun and cloud), drawn by `tools/make_icon.py`. A short Station Key typed by mistake gets a clear warning, and is never saved or sent.
 - Built from `web/index.html` by `tools/make_phone.py`, so both pages share one design. The receiver's own page is unchanged, apart from chart headings wrapping on narrow screens instead of being cut off.
 
