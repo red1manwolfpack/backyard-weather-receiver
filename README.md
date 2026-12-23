@@ -11,6 +11,7 @@ No subscription, no Davis WeatherLink, no programming, and no soldering unless y
 - **Listens to your outdoor unit directly**, using the same radio signal your Davis console receives. You can keep your console running next to it, and it still works if your console has died.
 - **A color weather display for any tablet** on your home Wi-Fi: temperature, humidity, a wind compass, rain totals, a 24-hour chart and the National Weather Service 7-day forecast. The background sky follows the time of day and the clouds, and shows rain or snow when it's falling.
 - **A plain-English description** at the top left, like "Light Rain · Windy" or "Partly Cloudy". It's built from your own rain gauge and wind, plus the nearest airport's cloud and visibility report.
+- **Rain radar (lower 48 states):** swipe left to see the last hour of National Weather Service radar around your station, and swipe right to go back. Zoom with **+** and **−** or by pinching. A **Radar** button appears on the Rain card when it's raining or snowing. Needs receiver version 1.2.0 or later.
 - **Weather alerts:** an orange banner appears when the National Weather Service issues a warning or advisory for your county.
 - **Wind you can read at a glance:** the current wind and 10-minute average, the strongest gust in the last 10 minutes, today's peak gust, and a 24-hour chart of average wind and gusts.
 - **Today's rain and today's peak gust turn amber** when something happened (any rain, or gusts of 25 mph or more).
