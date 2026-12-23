@@ -37,7 +37,9 @@ body{color:var(--ink);font:16px/1.4 Barlow,-apple-system,"Helvetica Neue",Arial,
 .clock{font-weight:300;font-size:46px;line-height:1;text-shadow:0 2px 14px rgba(0,0,0,.25)}
 .clock small{font-size:20px;font-weight:400;margin-left:6px}
 .date{font-size:20px;font-weight:500;color:var(--soft);margin-top:6px}
-.status{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
+.status{display:flex;flex-wrap:wrap;justify-content:center;margin:0 auto;align-items:center;gap:8px}
+/* alert plus low battery: the pills need their own row, so the date moves beside the clock to keep the height */
+@media (min-width:900px) and (min-height:601px){.top.busy{row-gap:8px}.top.busy>div:first-child{display:flex;align-items:baseline;gap:18px;width:100%}.top.busy .date{margin:0}}
 .pill{display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--edge);border-radius:22px;padding:0 14px;min-height:36px;font-size:18px;font-weight:500;white-space:nowrap}
 .pill.soft{color:var(--soft);font-weight:400}.pill.alert{background:#e8762b;border-color:#ffb27a;color:#fff;font-weight:600}.pill[hidden],.moon[hidden]{display:none}.amber{color:#ffc65c!important}.cond{white-space:nowrap}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--go);flex:none}
@@ -45,14 +47,14 @@ body{color:var(--ink);font:16px/1.4 Barlow,-apple-system,"Helvetica Neue",Arial,
 .pick{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft)}
 .pick select{font:inherit;font-size:16px;color:#fff;background:var(--glass);border:1px solid rgba(255,255,255,.3);border-radius:12px;min-height:44px;padding:0 12px}
 .pick select:focus-visible,.tabs button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.now{grid-area:now;display:flex;flex-direction:column;justify-content:center;text-shadow:0 2px 18px rgba(0,0,0,.28)}
+.now{grid-area:now;padding-bottom:8px;display:flex;flex-direction:column;justify-content:center;text-shadow:0 2px 18px rgba(0,0,0,.28)}
 .cond{font-size:22px;font-weight:500}
 .big{font-weight:300;font-size:120px;font-size:clamp(84px,min(13vw,21vh),168px);line-height:.95;letter-spacing:-.03em;margin:4px 0 6px;white-space:nowrap}
 .big .deg{font-size:.42em;vertical-align:top;margin-left:4px;letter-spacing:0}
 .hilo{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:24px;color:var(--soft)}
 .hilo b{font-weight:600}
 .up b{color:var(--amber)}.dn b{color:var(--ice)}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 14px;max-width:460px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0;max-width:460px}
 .facts span,.card h2,.wrow span{display:block;font-size:17px;font-weight:500;color:var(--dim)}
 .facts b{font-size:34px;font-weight:400}
 .sun{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:20px;color:var(--soft)}
@@ -106,7 +108,8 @@ html,body{height:auto}
 .fc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:92px;overflow-x:auto}
 .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "now" "wind" "mid" "chart"}
 .mid{grid-template-columns:minmax(0,1fr)}
-.status{justify-content:flex-start}
+.status{justify-content:flex-start;margin:0}
+.pill.alert{white-space:normal;line-height:1.2;padding:6px 14px}
 .chead h2{white-space:normal;overflow:visible}
 .big{font-size:clamp(76px,26vw,120px)}
 .wind svg{height:280px}
@@ -465,7 +468,7 @@ function render(){
  if(REMOTE){$('pill2').hidden=true;
   $('note').innerHTML='From Weather Underground · Forecast from '+(FCSRC==='om'?'Open-Meteo':'the National Weather Service')+' · <a href="#" id="shareL" style="color:inherit">Share link</a> · <a href="#" id="chgL" style="color:inherit">Change station</a>';
   if(Date.now()-lastChart>3e4||H.time.length!==lastLen)drawChart();return}
- $('pill2').textContent='Transmitter battery '+(S.batt?'LOW':'OK')+' · Signal '+S.sig+'%';
+ $('pill2').textContent='Transmitter battery '+(S.batt?'LOW':'OK')+' · Signal '+S.sig+'%';showAlert();  // a low battery stays visible next to an alert
  $('note').innerHTML=(S.setup?'<b>Setup isn\'t finished.</b> ':'Forecast from the National Weather Service · Weather Underground upload: '+String(S.wu).replace(/[<>&"]/g,'')+' · ')+'<a href="/setup" style="color:inherit">Settings</a>';
  if(Date.now()-lastChart>3e4||H.time.length!==lastLen)drawChart()}
 let lastChart=0,lastLen=0;
@@ -565,10 +568,11 @@ function loadAlerts(){
   ALERT=a?{ev:a.event,end:a.ends||a.expires,hd:a.headline||''}:null;showAlert()}).catch(()=>{})}
 function showAlert(){
  const el=$('alert');
- if(!ALERT||(ALERT.end&&new Date(ALERT.end)<new Date())){el.hidden=true;$('pill2').hidden=false;return}
+ if(!ALERT||(ALERT.end&&new Date(ALERT.end)<new Date())){el.hidden=true;$('pill2').hidden=false;topRow();return}
  const e=ALERT.end?new Date(ALERT.end):null,same=e&&e.toDateString()===new Date().toDateString();
  el.textContent='⚠ '+ALERT.ev+(e?' until '+(same?'':e.toLocaleDateString('en-US',{weekday:'short'})+' ')+fmtT(e):'');
- el.title=ALERT.hd;el.hidden=false;$('pill2').hidden=!S.batt}
+ el.title=ALERT.hd;el.hidden=false;$('pill2').hidden=!S.batt;topRow()}
+function topRow(){document.querySelector('.top').classList.toggle('busy',!$('alert').hidden&&!$('pill2').hidden)}
 let FCSRC='nws';
 // Outside the US: forecast, current sky and visibility from Open-Meteo (free, no key). No weather alerts there.
 const WMO={0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Cloudy',45:'Fog',48:'Fog',51:'Light Drizzle',53:'Drizzle',55:'Drizzle',56:'Freezing Drizzle',57:'Freezing Drizzle',

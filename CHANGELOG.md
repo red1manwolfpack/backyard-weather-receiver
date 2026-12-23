@@ -1,5 +1,11 @@
 # Changes
 
+## Not released yet
+- Status pills at the top are centered. When a weather alert and a low transmitter battery show together, the date moves beside the clock so the pills fit on their own row without squeezing the readings.
+- Sunrise, sunset and moon sit higher, clear of the chart box.
+- The low-battery message now updates right away while an alert is showing.
+- Long alerts wrap on phones instead of touching the edge.
+
 ## 1.2.0 (receiver) and 1.0.1 (indoor sensor), December 2026
 The rain radar is on the receiver's display and the phone page. Indoor sensor 1.0.1 works the same as 1.0.0; it was only rebuilt.
 - Full-screen rain radar: swipe left on the main screen to open it, swipe right or tap Back to close. A one-hour loop from the National Weather Service, updated about every 2 minutes, on a map centered on your station. A Radar button appears on the Rain card while it is raining or snowing and for 30 minutes after. Zoom with the + and − buttons or by pinching (four levels, about 640 to 80 miles across on a 1024-pixel-wide screen), always centered on your station. It returns to the weather after 10 minutes untouched and never covers the night view. Lower 48 states only.
