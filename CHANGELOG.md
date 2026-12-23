@@ -1,7 +1,7 @@
 # Changes
 
-## Rain radar, December 2026
-On the phone page now. It's in the receiver's source too, and will be in the install page's next receiver version.
+## 1.2.0 (receiver) and 1.0.1 (indoor sensor), December 2026
+The rain radar is on the receiver's display and the phone page. Indoor sensor 1.0.1 works the same as 1.0.0; it was only rebuilt.
 - Full-screen rain radar: swipe left on the main screen to open it, swipe right or tap Back to close. A one-hour loop from the National Weather Service, updated about every 2 minutes, on a map centered on your station. A Radar button appears on the Rain card while it is raining or snowing and for 30 minutes after. Zoom with the + and − buttons or by pinching (four levels, about 640 to 80 miles across on a 1024-pixel-wide screen), always centered on your station. It returns to the weather after 10 minutes untouched and never covers the night view. Lower 48 states only.
 - Optional `custom_page_title` in `private.ini` (under `[env]`) sets your own browser-tab title when you build the receiver yourself. The standard title is unchanged.
 
