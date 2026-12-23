@@ -124,6 +124,19 @@ html,body{height:auto}
 #wuSetup ol{padding-left:22px;color:#d6e2f0}#wuSetup p{color:#d6e2f0}
 @media (prefers-reduced-motion:reduce){.drop,.flake,.flash{display:none}.dot.on{animation:none}}
 .fcmsg{margin:auto;opacity:.8}
+.rdbtn{font:inherit;font-size:16px;font-weight:600;color:#122039;background:var(--amber);border:0;border-radius:999px;min-height:34px;padding:0 14px;margin:0 auto 0 4px;cursor:pointer;white-space:nowrap}.rdbtn[hidden]{display:none}
+#radar{touch-action:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:4;background:#0b1420;overflow:hidden;transform:translateX(100%);transition:transform .3s ease-out;visibility:hidden}
+#radar.open{transform:none;visibility:visible}
+#radar img{position:absolute;top:0;left:0;width:100%;height:100%}
+#rdMap{filter:invert(1) hue-rotate(180deg) brightness(1) contrast(.85) saturate(.6)}
+#rdFrames img{visibility:hidden;opacity:.85}#rdFrames img.on{visibility:visible}
+.rdhome{position:absolute;top:50%;left:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#fff;border:4px solid #1673ff;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.6)}
+.rdbar{position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rdbar.t{top:max(28px,calc(env(safe-area-inset-top) + 8px))}.rdbar.b{bottom:max(20px,env(safe-area-inset-bottom))}
+.rdbar>*{background:rgba(6,14,30,.82);border:1px solid var(--edge);border-radius:22px;padding:0 18px;min-height:44px;display:flex;align-items:center;gap:10px;font:inherit;font-size:20px;font-weight:500;color:#fff}
+.rdbar button{cursor:pointer}.rdbar .rdz{padding:0;gap:0;overflow:hidden}.rdz button{font:inherit;font-size:32px;font-weight:400;line-height:1;color:#fff;background:none;border:0;width:64px;height:52px}.rdz button+button{border-left:1px solid var(--edge)}.rdz button:disabled{opacity:.3}.rdkey i{width:150px;height:12px;border-radius:6px;background:linear-gradient(90deg,#4a7fc1,#35c98f,#0a9a12,#f5e000,#f08a00,#e01010,#c0209a)}
+@media (max-width:600px){.rdbar>*{font-size:17px;padding:0 14px}.rdkey i{width:64px}}
+@media (prefers-reduced-motion:reduce){#radar{transition:none}}
 .ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .seg{display:flex;background:rgba(0,0,0,.2);border-radius:999px;padding:2px}
 .seg button{font:inherit;font-size:16px;font-weight:500;color:var(--soft);background:none;border:0;border-radius:999px;min-height:30px;padding:0 13px;cursor:pointer}
@@ -166,7 +179,7 @@ html,body{height:auto}
   <section class="mid" aria-label="More readings">
     <div class="card"><h2>Barometer</h2><div class="v"><span id="baro">30.02</span><small>inHg</small></div><p id="baroT">Steady</p></div>
     <div class="card" id="inCard"><h2>Indoors</h2><div class="v two"><span id="tin">68.4°</span><span id="hin">44%</span></div><p id="inNote">Temperature and humidity, from the BME280</p></div>
-    <div class="card"><div class="ch"><h2>Rain</h2><div class="seg" role="group" aria-label="Rain total"><button type="button" data-r="d" aria-pressed="true">Today</button><button type="button" data-r="y" aria-pressed="false">Year</button></div></div><div class="v"><span id="rBig">0.00</span><small id="rUnit">in today</small></div><p id="rSub">0.00 in/hr now</p></div>
+    <div class="card"><div class="ch"><h2>Rain</h2><button type="button" class="rdbtn" id="rdBtn" hidden>Radar</button><div class="seg" role="group" aria-label="Rain total"><button type="button" data-r="d" aria-pressed="true">Today</button><button type="button" data-r="y" aria-pressed="false">Year</button></div></div><div class="v"><span id="rBig">0.00</span><small id="rUnit">in today</small></div><p id="rSub">0.00 in/hr now</p></div>
   </section>
 
   <section class="wind" aria-label="Wind">
@@ -186,6 +199,9 @@ html,body{height:auto}
     <p class="note" id="note">Connecting to the receiver…</p>
   </section>
 </main>
+<div id="radar" role="dialog" aria-label="Rain radar" aria-hidden="true"><img id="rdMap" alt=""><div id="rdFrames"></div><div class="rdhome"></div>
+<div class="rdbar t"><button type="button" id="rdBack">‹ Back</button><div id="rdTime">Loading radar…</div></div>
+<div class="rdbar b"><div class="rdz"><button type="button" id="rdOut" aria-label="Zoom out">−</button><button type="button" id="rdIn" aria-label="Zoom in">+</button></div><div class="rdkey">Light<i></i>Heavy</div></div></div>
 <div id="night" hidden role="button" aria-label="Night view. Tap to show the full display."><div class="nclk"><span id="nClk"></span><small id="nAp"></small></div><div class="ntemp" id="nTemp"></div><div class="nline" id="nWind"></div><div class="nline" id="nFc"></div><div class="nhint">Tap for the full display</div></div>
 <div id="wuSetup" hidden><div class="in">
 <h1>Set up your weather</h1>
@@ -597,6 +613,7 @@ const NIGHT_HOUR=22; // night view starts at 10 pm, ends at sunrise
 function nightNow(){if(REMOTE)return false;if(forceNight)return true;if(noNight||CFG.lat==null)return false;const d=new Date(),st=sunTimes(d,CFG.lat,CFG.lon),t=d.getTime();return d.getHours()>=NIGHT_HOUR||t<st.rise.getTime()}
 function updNight(){
  const on=nightNow()&&Date.now()>wake,el=$('night');
+ if(on&&rdOpen)closeRadar();
  if(el.hidden===on){el.hidden=!on;document.body.classList.toggle('nightmode',on);if(!on&&S.t!==undefined){lastChart=0;render()}}
  if(!on)return;
  const t=fmtT(new Date()).split(' ');$('nClk').textContent=t[0];$('nAp').textContent=t[1];
@@ -652,7 +669,69 @@ function wuPoll(force){
  .catch(e=>{if(e.message==='key')wuShowSetup("Weather Underground didn't accept that station ID and key. Check both and try again.");else if(++pollFails>1)$('ago').textContent='no connection'})
  .finally(()=>{wuBusy=false})}
 
+// Rain radar: a one-hour loop from the National Weather Service over a USGS map, centered on the station.
+// Swipe left to open, right to close. The Radar button on the Rain card shows only when it is wet.
+const RD='https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows?service=WMS&';
+let rdOpen=false,rdT=[],rdI=0,rdTimer=0,rdReload=0,rdTouch=0,rdBox='',rdGen=0,rdZ=8,wetAt=0;
+const canRadar=()=>CFG.lat!=null&&CFG.lat>24&&CFG.lat<50&&CFG.lon>-126&&CFG.lon<-66; // lower 48 states
+function rdButton(){if(precipPart())wetAt=Date.now();$('rdBtn').hidden=!(canRadar()&&wetAt&&Date.now()-wetAt<18e5)} // stays 30 minutes after rain
+function rdUse(){rdTouch=Date.now();wake=Math.max(wake,rdTouch+3e5)}
+function openRadar(){
+ if(rdOpen||!canRadar()||!$('night').hidden||!$('wuSetup').hidden)return;
+ rdOpen=true;rdZ=8;rdUse();$('radar').classList.add('open');$('radar').setAttribute('aria-hidden','false');
+ rdView();rdReload=setInterval(loadRadar,15e4);rdStep()}
+function rdZoom(d){const z=Math.max(7,Math.min(10,rdZ+d));if(!rdOpen||z===rdZ)return;rdZ=z;rdUse();rdView()} // 10 is about as fine as the radar data gets
+function rdView(){
+ $('rdOut').disabled=rdZ<=7;$('rdIn').disabled=rdZ>=10;
+ const R=6378137,W=innerWidth,H=innerHeight,r=2*Math.PI*R/256/Math.pow(2,rdZ),x=CFG.lon*Math.PI/180*R,y=Math.log(Math.tan(Math.PI/4+CFG.lat*Math.PI/360))*R;
+ const bb=[x-W/2*r,y-H/2*r,x+W/2*r,y+H/2*r].map(v=>v.toFixed(0)).join(','),b=bb+'|'+W+'|'+H,mp=$('rdMap');
+ if(b!==rdBox){rdBox=b;rdT=[];rdI=0;$('rdFrames').innerHTML='';$('rdTime').textContent='Loading radar…';
+  mp.style.opacity=0;mp.onload=()=>{mp.style.opacity=1};
+  mp.src='https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/export?bbox='+bb+'&bboxSR=3857&imageSR=3857&size='+W+','+H+'&format=jpg&f=image'}
+ loadRadar()}
+function closeRadar(){
+ if(!rdOpen)return;rdOpen=false;clearInterval(rdReload);clearTimeout(rdTimer);
+ $('radar').classList.remove('open');$('radar').setAttribute('aria-hidden','true')}
+function loadRadar(){
+ const g=++rdGen,p=rdBox.split('|');
+ fetch(RD+'version=1.3.0&request=GetCapabilities',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
+  if(g!==rdGen||!rdOpen)return;
+  const m=t.match(/<Dimension[^>]*name="time"[^>]*>([^<]+)/),all=m?m[1].trim().split(','):[];if(!all.length)throw 0;
+  const end=Date.parse(all[all.length-1]),want=[];
+  for(let k=10;k>=0;k--){const at=end-k*36e4;let q=all[0];all.forEach(a=>{if(Math.abs(Date.parse(a)-at)<Math.abs(Date.parse(q)-at))q=a});if(want.indexOf(q)<0)want.push(q)}
+  const box=$('rdFrames'),old={};rdT.forEach(f=>{old[f.t]=f});
+  const next=want.map(q=>{if(old[q]&&!old[q].bad)return old[q];
+   const f={t:q,ok:false,bad:false,el:new Image()};f.el.alt='';f.el.onload=()=>{f.ok=true};f.el.onerror=()=>{f.bad=true};
+   f.el.src=RD+'version=1.1.1&request=GetMap&layers=conus_bref_qcd&styles=&format=image/png&transparent=true&srs=EPSG:3857&width='+p[1]+'&height='+p[2]+'&bbox='+p[0]+'&time='+encodeURIComponent(q);
+   box.appendChild(f.el);return f});
+  rdT.forEach(f=>{if(next.indexOf(f)<0)box.removeChild(f.el)});rdT=next;
+ }).catch(()=>{if(g===rdGen&&!rdT.some(f=>f.ok))$('rdTime').textContent='Radar is not available right now'})}
+function rdStep(){
+ clearTimeout(rdTimer);if(!rdOpen)return;
+ if(Date.now()-rdTouch>6e5){closeRadar();return} // back to the weather after 10 minutes untouched
+ const ok=rdT.filter(f=>f.ok);let wait=450;
+ if(ok.length){rdI=(rdI+1)%ok.length;const f=ok[rdI];
+  rdT.forEach(o=>o.el.classList.toggle('on',o===f));
+  const d=new Date(f.t),m=Math.max(0,Math.round((Date.now()-d)/6e4));
+  $('rdTime').textContent=fmtT(d)+' · '+(m<1?'just now':m+' min ago');
+  if(rdI===ok.length-1)wait=2000}
+ else if(rdT.length&&rdT.every(f=>f.bad))$('rdTime').textContent='Radar is not available right now';
+ rdTimer=setTimeout(rdStep,wait)}
+let sw=null,pin=null;
+const gap=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+document.addEventListener('touchstart',e=>{if(rdOpen&&e.touches.length===2){const g=gap(e);pin={a:g,b:g}}},{passive:true});
+document.addEventListener('touchmove',e=>{if(pin&&e.touches.length===2)pin.b=gap(e)},{passive:true});
+document.addEventListener('touchend',()=>{if(!pin)return;const q=pin.b/pin.a;pin=null;if(q>1.25)rdZoom(q>2.6?2:1);else if(q<.8)rdZoom(q<.38?-2:-1)},{passive:true});
+document.addEventListener('gesturestart',e=>{if(rdOpen)e.preventDefault()}); // keep Safari from zooming the page itself
+document.addEventListener('touchstart',e=>{const t=e.touches[0],fc=$('fc');sw=e.touches.length===1&&!(fc.contains(e.target)&&fc.scrollWidth>fc.clientWidth)&&t.clientX>24&&t.clientX<innerWidth-24?{x:t.clientX,y:t.clientY,at:Date.now()}:null;if(rdOpen)rdUse()},{passive:true});
+document.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y,q=Date.now()-sw.at;sw=null;
+ if(q>900||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6)return;
+ if(dx<0)openRadar();else closeRadar()},{passive:true});
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')openRadar();else if(e.key==='ArrowLeft'||e.key==='Escape')closeRadar()});
+$('rdBtn').addEventListener('click',openRadar);$('rdBack').addEventListener('click',closeRadar);$('rdIn').addEventListener('click',()=>rdZoom(1));$('rdOut').addEventListener('click',()=>rdZoom(-1));
+
 function clock(){
+ rdButton();
  const d=new Date(),t=fmtT(d).split(' ');
  $('clk').textContent=t[0];$('ampm').textContent=t[1]||'';
  $('date').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});

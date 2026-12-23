@@ -143,6 +143,8 @@ The tablet display only works on your home Wi-Fi. For your phone, or to share yo
 
 Your station ID and key are saved only on your phone, and in the link you share. They're never stored on GitHub. The key can only read weather that's already public; if you ever want to stop a shared link working, delete the key on Weather Underground and make a new one.
 
+**Rain radar (lower 48 states):** swipe left to see the last hour of radar around your station, and swipe right or tap **Back** to return. Zoom with **+** and **−** or by pinching. When it's raining or snowing, a **Radar** button also appears on the Rain card. The radar comes from the National Weather Service. If you don't see it, close the page completely and open it again.
+
 What's different from the tablet: readings update every couple of minutes instead of every few seconds, there's no indoor card, no yearly rain total, and no bedside night view. It works with any Weather Underground station, not just this receiver.
 
 **Outside the US:** choose **Metric** under Units on the setup screen for °C, km/h, mm, hPa and a 24-hour clock. The 7-day forecast and sky description come from Open-Meteo, a free worldwide forecast service, instead of the US National Weather Service. Weather alerts are US only. (The receiver itself is for US 915 MHz stations; the phone page works with any Weather Underground station in the world.)

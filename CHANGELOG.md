@@ -1,5 +1,10 @@
 # Changes
 
+## Rain radar, December 2026
+On the phone page now. It's in the receiver's source too, and will be in the install page's next receiver version.
+- Full-screen rain radar: swipe left on the main screen to open it, swipe right or tap Back to close. A one-hour loop from the National Weather Service, updated about every 2 minutes, on a map centered on your station. A Radar button appears on the Rain card while it is raining or snowing and for 30 minutes after. Zoom with the + and − buttons or by pinching (four levels, about 640 to 80 miles across on a 1024-pixel-wide screen), always centered on your station. It returns to the weather after 10 minutes untouched and never covers the night view. Lower 48 states only.
+- Optional `custom_page_title` in `private.ini` (under `[env]`) sets your own browser-tab title when you build the receiver yourself. The standard title is unchanged.
+
 ## Phone page, December 2026
 - New phone page at `docs/phone/` (https://red1manwolfpack.github.io/backyard-weather-receiver/phone/): the same dashboard, reading any station from the Weather Underground API with the owner's free read-only API key, so it works away from home. One-time setup screen; the station ID and key are saved on the device and carried in the page link (after the `#`, which is never sent to GitHub), so "Share link" lets family open it with nothing to type. 24-hour charts and today's high and low come from Weather Underground's 5-minute history.
 - Optional page name on the setup screen, carried in the shared link, used for the page title and the share message. The link preview in Messages shows the page's fixed title, "Home Weather".
