@@ -43,8 +43,6 @@ body{color:var(--ink);font:16px/1.4 Barlow,-apple-system,"Helvetica Neue",Arial,
 .clock small{font-size:20px;font-weight:400;margin-left:6px}
 .date{font-size:20px;font-weight:500;color:var(--soft);margin-top:6px}
 .status{display:flex;flex-wrap:wrap;justify-content:center;margin:0 auto;align-items:center;gap:8px}
-/* alert plus low battery: the pills need their own row, so the date moves beside the clock to keep the height */
-@media (min-width:900px) and (min-height:601px){.top.busy{row-gap:8px}.top.busy>div:first-child{display:flex;align-items:baseline;gap:18px;width:100%}.top.busy .date{margin:0}}
 .pill{display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--edge);border-radius:22px;padding:0 14px;min-height:36px;font-size:18px;font-weight:500;white-space:nowrap}
 .pill.soft{color:var(--soft);font-weight:400}.pill.alert{background:#e8762b;border-color:#ffb27a;color:#fff;font-weight:600}.pill[hidden],.moon[hidden]{display:none}.amber{color:#ffc65c!important}.cond{white-space:nowrap}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--go);flex:none}
@@ -101,6 +99,16 @@ body{color:var(--ink);font:16px/1.4 Barlow,-apple-system,"Helvetica Neue",Arial,
 .fc .tt{font-size:18px;white-space:nowrap}.fc .tt b{font-weight:600;color:#fff}.fc .tt span{color:var(--ice);margin-left:6px}
 .fc .pp{font-size:13px;color:var(--soft);white-space:nowrap}
 .fc .pp.wet{color:#8fd0ff;font-weight:600}
+/* wide screens: the status row uses the same columns as the cards below, so its edges line up with them */
+@media (min-width:900px) and (min-height:601px){
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.08fr) minmax(0,1.05fr);grid-gap:0 18px;align-items:start}
+.status{grid-column:2/4;flex-wrap:nowrap;gap:18px;margin:4px 0 0}
+.status .pill{flex:1.08 1 0;justify-content:center;min-height:42px}.status #pill2{flex-grow:1.05}
+.top.al .status{gap:10px}.top.al .stn{display:none}
+.top.al .pill{flex:0 0 auto}.top.al .pill:first-child{min-width:150px}
+.top.al .pill.alert{display:block;flex:1 1 auto;line-height:40px;text-align:center;overflow:hidden;text-overflow:ellipsis}.top.al .pill.alert[hidden]{display:none}
+.big{line-height:.92;margin:0 0 4px}.cond,.hilo,.facts,.sun{line-height:1.2}.sun{row-gap:4px}
+}
 @media (max-width:899px),(max-height:600px){
 html,body{height:auto}
 .app{height:auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"top top" "now wind" "mid mid" "chart chart"}
@@ -166,7 +174,7 @@ html,body{height:auto}
   <header class="top">
     <div><div class="clock"><span id="clk">10:42</span><small id="ampm">am</small></div><div class="date" id="date">Today</div></div>
     <div class="status">
-      <div class="pill"><span class="dot" id="dot"></span><span>Live · Station <span id="stnN">1</span> · <span id="ago">just now</span></span></div>
+      <div class="pill"><span class="dot" id="dot"></span><span>Live · <span class="stn">Station <span id="stnN">1</span> · </span><span id="ago">just now</span></span></div>
       <div class="pill alert" id="alert" hidden></div>
       <div class="pill soft" id="pill2">Waiting for station</div>
       </div>
@@ -389,6 +397,7 @@ function condText(){
 
 function drawSky(sc){
  const P=PAL[sc];seed=3;
+ document.body.style.background=P.hills[2];  // some iPads leave a thin strip below the page: match the hills
  $('sky').style.background=`linear-gradient(180deg,${P.sky[0]},${P.sky[1]} 55%,${P.sky[2]})`;
  let g='<defs><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><symbol id="cl" overflow="visible"><ellipse cx="60" cy="58" rx="70" ry="30"/><ellipse cx="128" cy="40" rx="62" ry="42"/><ellipse cx="196" cy="60" rx="64" ry="28"/><ellipse cx="128" cy="70" rx="112" ry="26"/></symbol><symbol id="tr" overflow="visible"><path d="M0 0L-10 24H-5L-14 48H14L5 24H10Z"/></symbol></defs>';
  const oc=CLEAR[sc]&&overcast();  // fog or overcast: clouds cover the stars, sun and moon
@@ -473,7 +482,8 @@ function render(){
  if(REMOTE){$('pill2').hidden=true;
   $('note').innerHTML='From Weather Underground · Forecast from '+(FCSRC==='om'?'Open-Meteo':'the National Weather Service')+' · <a href="#" id="shareL" style="color:inherit">Share link</a> · <a href="#" id="chgL" style="color:inherit">Change station</a>';
   if(Date.now()-lastChart>3e4||H.time.length!==lastLen)drawChart();return}
- $('pill2').textContent='Transmitter battery '+(S.batt?'LOW':'OK')+' · Signal '+S.sig+'%';showAlert();  // a low battery stays visible next to an alert
+ showAlert();  // a low battery stays visible next to an alert
+ $('pill2').textContent='Battery '+(S.batt?'LOW':'OK')+($('alert').hidden?' · Signal '+S.sig+'%':'');topRow();
  $('note').innerHTML=(S.setup?'<b>Setup isn\'t finished.</b> ':'Forecast from the National Weather Service · Weather Underground upload: '+String(S.wu).replace(/[<>&"]/g,'')+' · ')+'<a href="/setup" style="color:inherit">Settings</a>';
  if(Date.now()-lastChart>3e4||H.time.length!==lastLen)drawChart()}
 let lastChart=0,lastLen=0;
@@ -534,12 +544,13 @@ function drawChart(){
   tab==='r'?(tot>0?`24 hours: ${tot.toFixed(rDec())}${uR()} of rain`:'24 hours: no rain'):
   `24 hours: ${$('baroT').textContent.split(' · ')[0].toLowerCase()} now`}
 
-let pollFails=0,lastAge=-1;
+let pollFails=0,lastAge=-1,pageV='';
 function fillNull(a){let f=null;a.forEach(v=>{if(f==null&&v!=null)f=v});if(f==null)return[];let c=f;return a.map(v=>v==null?c:(c=v))}
 function poll(){
  if(REMOTE)return wuPoll();
  fetch('/data.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{
   pollFails=0;S=j;
+  if(j.v){if(pageV&&pageV!==j.v){location.reload();return}pageV=j.v}  // receiver was updated: load its new page
   $('stnN').textContent=j.stn;
   if(j.lat!=null&&(CFG.lat!==j.lat||CFG.lon!==j.lon)){CFG.lat=j.lat;CFG.lon=j.lon;loadForecast();loadAlerts();build()}
   const hs=j.hist,now=Date.now();
@@ -577,7 +588,9 @@ function showAlert(){
  const e=ALERT.end?new Date(ALERT.end):null,same=e&&e.toDateString()===new Date().toDateString();
  el.textContent='⚠ '+ALERT.ev+(e?' until '+(same?'':e.toLocaleDateString('en-US',{weekday:'short'})+' ')+fmtT(e):'');
  el.title=ALERT.hd;el.hidden=false;$('pill2').hidden=!S.batt;topRow()}
-function topRow(){document.querySelector('.top').classList.toggle('busy',!$('alert').hidden&&!$('pill2').hidden)}
+function topRow(){
+ const a=$('alert');document.querySelector('.top').classList.toggle('al',!a.hidden);
+ a.style.fontSize='';for(let z=17;z>13&&a.scrollWidth>a.clientWidth;z--)a.style.fontSize=z+'px'}  // long alerts shrink to fit
 let FCSRC='nws';
 // Outside the US: forecast, current sky and visibility from Open-Meteo (free, no key). No weather alerts there.
 const WMO={0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Cloudy',45:'Fog',48:'Fog',51:'Light Drizzle',53:'Drizzle',55:'Drizzle',56:'Freezing Drizzle',57:'Freezing Drizzle',

@@ -534,6 +534,7 @@ void handleData() {
   String j;
   j.reserve(7000);
   j += "{\"age\":" + String(s.updated ? millis() - s.updated : 999999999UL);
+  j += ",\"v\":\"" PAGE_ID "\"";
   j += ",\"locked\":" + String(locked ? "true" : "false");
   j += ",\"stn\":" + String(cfg.stn) + ",\"lat\":" + num(cfg.lat, 3) + ",\"lon\":" + num(cfg.lon, 3);
   j += ",\"name\":\"" + cfg.host + "\",\"setup\":" + String(setupNeeded() ? "true" : "false");
