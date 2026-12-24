@@ -4,7 +4,7 @@
 - The status buttons sit in one row at the top, lined up with the cards below them. During a weather alert, the alert takes the wide middle spot, the station number is hidden, and the battery shows only when it is low. Long alerts shrink to fit.
 - An open display reloads itself after the receiver is updated (`v` in `data.json` is the page's version).
 - The strip some iPads leave below the page now matches the background.
-- Sunrise, sunset and moon sit higher, clear of the chart box.
+- The left column is spaced evenly from the top of the cards to the bottom, so the moon stays clear of the chart box.
 - The low-battery message now updates right away while an alert is showing.
 - Long alerts wrap on phones instead of touching the edge.
 
