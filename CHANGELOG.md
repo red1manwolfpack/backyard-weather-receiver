@@ -1,6 +1,7 @@
 # Changes
 
-## After 1.2.0: on the phone page now, in the receiver install file with the next version
+## 1.2.1 (receiver), December 2026
+Smarter alerts and a tidier top row. The phone page has these too.
 - The status buttons sit in one row at the top, lined up with the cards below them. During a weather alert, the alert takes the wide middle spot, the station number is hidden, and the battery shows only when it is low. Long alerts shrink to fit.
 - An open display reloads itself after the receiver is updated (`v` in `data.json` is the page's version).
 - The strip some iPads leave below the page now matches the background.
