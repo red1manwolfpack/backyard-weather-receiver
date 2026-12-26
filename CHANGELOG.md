@@ -6,6 +6,9 @@
 - The strip some iPads leave below the page now matches the background.
 - The left column is spaced evenly from the top of the cards to the bottom, so the moon stays clear of the chart box.
 - The low-battery message now updates right away while an alert is showing.
+- Alerts for the station's own location come first. Storm and flood warnings are checked against their drawn boundary (within a mile counts as inside). A warning elsewhere in the county shows as "Nearby" in a quieter color, and only when there is none for the station itself. A nearby tornado warning stays orange and outranks the station's own advisories. If the boundary can't be read, the alert shows in full.
+- Alerts use the station's own county and forecast zone, even when its rounded location lands on the water.
+- The barometer trend line is shorter, so it no longer gets cut off.
 - Long alerts wrap on phones instead of touching the edge.
 
 ## 1.2.0 (receiver) and 1.0.1 (indoor sensor), December 2026

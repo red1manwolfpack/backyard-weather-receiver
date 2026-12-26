@@ -39,7 +39,7 @@ body{color:var(--ink);font:16px/1.4 Barlow,-apple-system,"Helvetica Neue",Arial,
 .date{font-size:20px;font-weight:500;color:var(--soft);margin-top:6px}
 .status{display:flex;flex-wrap:wrap;justify-content:center;margin:0 auto;align-items:center;gap:8px}
 .pill{display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--edge);border-radius:22px;padding:0 14px;min-height:36px;font-size:18px;font-weight:500;white-space:nowrap}
-.pill.soft{color:var(--soft);font-weight:400}.pill.alert{background:#e8762b;border-color:#ffb27a;color:#fff;font-weight:600}.pill[hidden],.moon[hidden]{display:none}.amber{color:#ffc65c!important}.cond{white-space:nowrap}
+.pill.soft{color:var(--soft);font-weight:400}.pill.alert{background:#e8762b;border-color:#ffb27a;color:#fff;font-weight:600}.pill.alert.near{background:var(--glass);border-color:var(--amber);font-weight:500}.pill[hidden],.moon[hidden]{display:none}.amber{color:#ffc65c!important}.cond{white-space:nowrap}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--go);flex:none}
 .dot.on{animation:pulse 1s ease-out}
 .pick{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft)}
@@ -459,7 +459,7 @@ function render(){
   let j=-1;const ago=Date.now()-3*36e5;H.time.forEach((tm,i)=>{if(tm<=ago+6e5&&H.p[i]!=null)j=i});
   if(j<0)$('baroT').textContent='Trend shows after 3 hours of readings';
   else{const dp=S.p-H.p[j],ad=Math.abs(dp),dirw=dp>0?'Rising':'Falling';
-   $('baroT').textContent=(ad<.02?'Steady':ad<.06?dirw+' slowly':ad<.11?dirw:dirw+' quickly')+' · '+(dp>=0?'+':'−')+(MET?cP(ad).toFixed(1)+' hPa':ad.toFixed(2)+' in')+' over 3 hours'}}
+   $('baroT').textContent=(ad<.02?'Steady':ad<.06?dirw+' slowly':ad<.11?dirw:dirw+' quickly')+' · '+(dp>=0?'+':'−')+(MET?cP(ad).toFixed(1)+' hPa':ad.toFixed(2))+' over 3 hours'}}
  $('tin').textContent=S.ti==null?'--':S.ti.toFixed(1)+'°';$('hin').textContent=S.hi==null?'--':Math.round(S.hi)+'%';
  $('inNote').textContent=S.bme?'Temperature · Humidity':'Indoor sensor not connected yet';
  renderRain();
@@ -483,7 +483,7 @@ function render(){
  if(Date.now()-lastChart>3e4||H.time.length!==lastLen)drawChart()}
 let lastChart=0,lastLen=0;
 
-let FC=[],NOWF='',OBS='',OBSt=0,OBSD=null,STN='',ALERT=null,ZONES='';
+let FC=[],NOWF='',OBS='',OBSt=0,OBSD=null,STN='',ALERT=null,ZONES='',AIRZ='',ZKEY='';
 const fcIcon=t=>{t=(t||'').toLowerCase();return /snow|sleet|flurr|ice/.test(t)?'snow':/rain|shower|thunder|drizzle/.test(t)?'rain':/partly|mostly sunny|mostly clear/.test(t)?'partly':/cloudy|overcast|fog/.test(t)?'cloud':'sun'};
 const CLOUD='<path d="M13 36h23a8 8 0 0 0 1-16 11 11 0 0 0-21-3 9 9 0 0 0-3 19z" fill="#e8eef5"/>';
 const SUN=(x,y,r)=>{let t='';for(let i=0;i<8;i++){const a=i*Math.PI/4;t+=`<line x1="${(x+Math.cos(a)*(r+3)).toFixed(1)}" y1="${(y+Math.sin(a)*(r+3)).toFixed(1)}" x2="${(x+Math.cos(a)*(r+7)).toFixed(1)}" y2="${(y+Math.sin(a)*(r+7)).toFixed(1)}" stroke="#ffd36b" stroke-width="2.5" stroke-linecap="round"/>`}return t+`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd36b"/>`};
@@ -560,32 +560,68 @@ function poll(){
   if(skyKey()!==lastKey)build();
   render()}).catch(()=>{if(++pollFails>2)$('ago').textContent='receiver not reachable'})}
 
+const zoneIds=(z,c)=>[z,c].filter(Boolean).map(u=>u.split('/').pop()).join(',');
+// Alert zones: the station's own land zone and county. A rounded location near the shore can land on the water, which has
+// only a marine zone, so then look just around it (about 0.4, then 0.8 mile). Last resort: the nearest airport's zones.
+function landZones(p){
+ const key=CFG.lat+','+CFG.lon;if(ZKEY===key)return;
+ const set=(z,k)=>{ZKEY=k;ZONES=z;if(z)loadAlerts()};
+ if(p.county&&p.forecastZone)return set(zoneIds(p.forecastZone,p.county),key);
+ const T=[];[.006,.012].forEach(d=>[[1,0],[0,1.2],[0,-1.2],[-1,0]].forEach(o=>T.push([CFG.lat+o[0]*d,CFG.lon+o[1]*d])));
+ const next=()=>{const t=T.shift();if(!t)return set(AIRZ,'none');
+  fetch('https://api.weather.gov/points/'+t[0].toFixed(4)+','+t[1].toFixed(4)).then(r=>r.json()).then(j=>{const q=j.properties||{};
+   if(q.county&&q.forecastZone)set(zoneIds(q.forecastZone,q.county),key);else next()}).catch(next)};
+ next()}
 function loadObs(){
  if(FCSRC==='om')return loadWorld();
  if(!STN)return;
  fetch(STN).then(r=>r.json()).then(j=>{const sp=j.features[0].properties;
-  if(!ZONES){ZONES=[sp.forecast,sp.county].filter(Boolean).map(u=>u.split('/').pop()).join(',');loadAlerts()}  // the nearest station's county: a location on the water has only marine zones
+  AIRZ=zoneIds(sp.forecast,sp.county);if(!ZONES&&ZKEY==='none'){ZONES=AIRZ;loadAlerts()}
   return fetch(j.features[0].id+'/observations/latest')}).then(r=>r.json()).then(o=>{
   const t=o.properties.textDescription;if(!t)return;
   OBS=t;OBSt=new Date(o.properties.timestamp).getTime();
   const P=o.properties,mph=v=>v&&v.value!=null?v.value*(/m_s/.test(v.unitCode)?2.23694:/km_h/.test(v.unitCode)?.621371:1):null;
   OBSD={vis:P.visibility?P.visibility.value:null,ws:mph(P.windSpeed),wg:mph(P.windGust),layers:(P.cloudLayers||[]).map(l=>l.amount)};
   if(skyKey()!==lastKey)build();render()}).catch(()=>{})}
+// Is this alert for the station itself? Storm and flood warnings come with a drawn boundary; within a mile of it counts,
+// because the stored location is rounded. No boundary (county-wide alerts) or anything unreadable counts as yes, to be safe.
+function alertHere(g){
+ try{
+  if(!g||CFG.lat==null)return true;
+  const P=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:null;if(!P||!P.length)return true;
+  const ky=69,kx=69.17*Math.cos(CFG.lat*Math.PI/180);
+  return P.some(p=>{
+   const q=p[0].map(c=>[(c[0]-CFG.lon)*kx,(c[1]-CFG.lat)*ky]);if(q.length<4||q.some(c=>!isFinite(c[0])||!isFinite(c[1])))return true;
+   let inside=false,near=false;
+   for(let i=1;i<q.length;i++){
+    const a=q[i-1],b=q[i],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;
+    if((a[1]>0)!==(b[1]>0)&&a[0]-a[1]*dx/dy>0)inside=!inside;
+    const t=L?Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/L)):0;
+    if(Math.hypot(a[0]+t*dx,a[1]+t*dy)<=1)near=true}
+   return inside||near})
+ }catch(e){return true}}
+// One alert shows at a time: the station's own first, then others in the county, marked "Nearby".
+// A tornado warning nearby outranks the station's own advisories and keeps the full orange.
+function pickAlert(fs){
+ const rank={Extreme:4,Severe:3,Moderate:2,Minor:1},now=Date.now();
+ const a=fs.filter(f=>{const p=f.properties,e=p.ends||p.expires;return p.status==='Actual'&&p.messageType!=='Cancel'&&!(e&&new Date(e)<now)}).map(f=>{
+  const p=f.properties,here=alertHere(f.geometry),tor=/^tornado warning/i.test(p.event);
+  return{p:p,near:!here,tor:tor,score:(here?10+(rank[p.severity]||0):tor?12.5:rank[p.severity]||0)+(/warning/i.test(p.event)?.2:/watch/i.test(p.event)?.1:0)}}).sort((x,y)=>y.score-x.score)[0];
+ return a?{ev:a.p.event,end:a.p.ends||a.p.expires,hd:a.p.headline||'',near:a.near,quiet:a.near&&!a.tor}:null}
 function loadAlerts(){
  if(!ZONES)return;  // land zones only: the county and forecast zone, not offshore marine areas
  fetch('https://api.weather.gov/alerts/active?zone='+ZONES).then(r=>r.json()).then(j=>{
-  const rank={Extreme:4,Severe:3,Moderate:2,Minor:1};
-  const a=(j.features||[]).map(f=>f.properties).filter(p=>p.status==='Actual'&&p.messageType!=='Cancel').sort((x,y)=>(rank[y.severity]||0)-(rank[x.severity]||0))[0];
-  ALERT=a?{ev:a.event,end:a.ends||a.expires,hd:a.headline||''}:null;showAlert()}).catch(()=>{})}
+  ALERT=pickAlert(j.features||[]);showAlert()}).catch(()=>{})}
 function showAlert(){
  const el=$('alert');
  if(!ALERT||(ALERT.end&&new Date(ALERT.end)<new Date())){el.hidden=true;$('pill2').hidden=false;topRow();return}
  const e=ALERT.end?new Date(ALERT.end):null,same=e&&e.toDateString()===new Date().toDateString();
- el.textContent='⚠ '+ALERT.ev+(e?' until '+(same?'':e.toLocaleDateString('en-US',{weekday:'short'})+' ')+fmtT(e):'');
+ el.classList.toggle('near',!!ALERT.quiet);
+ el.textContent=(ALERT.quiet?'':'⚠ ')+(ALERT.near?'Nearby: ':'')+ALERT.ev+(e?' until '+(same?'':e.toLocaleDateString('en-US',{weekday:'short'})+' ')+fmtT(e):'');
  el.title=ALERT.hd;el.hidden=false;$('pill2').hidden=!S.batt;topRow()}
 function topRow(){
  const a=$('alert');document.querySelector('.top').classList.toggle('al',!a.hidden);
- a.style.fontSize='';for(let z=17;z>13&&a.scrollWidth>a.clientWidth;z--)a.style.fontSize=z+'px'}  // long alerts shrink to fit
+ a.style.fontSize='';for(let z=17;z>12&&a.scrollWidth>a.clientWidth;z--)a.style.fontSize=z+'px'}  // long alerts shrink to fit
 let FCSRC='nws';
 // Outside the US: forecast, current sky and visibility from Open-Meteo (free, no key). No weather alerts there.
 const WMO={0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Cloudy',45:'Fog',48:'Fog',51:'Light Drizzle',53:'Drizzle',55:'Drizzle',56:'Freezing Drizzle',57:'Freezing Drizzle',
@@ -610,7 +646,7 @@ function loadForecast(){
  if(REMOTE&&FCSRC==='om')return loadWorld();
  fetch('https://api.weather.gov/points/'+CFG.lat+','+CFG.lon).then(r=>{if(REMOTE&&r.status===404)throw new Error('outside');return r.json()}).then(j=>{
   const p=j.properties;
-  STN=p.observationStations;loadObs();
+  STN=p.observationStations;loadObs();landZones(p);
   fetch(p.forecastHourly).then(r=>r.json()).then(h=>{NOWF=h.properties.periods[0].shortForecast;if(skyKey()!==lastKey)build();render()}).catch(()=>{});
   return fetch(p.forecast).then(r=>r.json())}).then(f=>{
   const days=[];
