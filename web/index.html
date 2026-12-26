@@ -715,7 +715,7 @@ function wuPoll(force){
   const peak=Math.max(gust,...today.map(x=>x.imperial.windgustHigh||0));
   S={locked:true,t:num(im.temp),h:num(o.humidity),w:num(im.windSpeed),d:o.winddir==null?-1:o.winddir,avg:avg,g:Math.round(gust),peak:Math.round(peak),
      rr:num(im.precipRate)||0,rd:num(im.precipTotal)||0,ry:null,p:num(im.pressure),bme:true,batt:0,sig:0,wu:'ok',setup:false};
-  $('stnN').textContent=o.stationID||WUC.id;
+  document.querySelector('.stn').hidden=true;  // no station ID on screen: a shared screenshot would give away its map location
   if(!WUC.name&&o.neighborhood)document.title=String(o.neighborhood).slice(0,40);
   if(o.lat!=null&&(CFG.lat!==o.lat||CFG.lon!==o.lon)){CFG.lat=o.lat;CFG.lon=o.lon;loadForecast();loadAlerts();build()}
   // 24-hour history from Weather Underground's 5-minute summaries (yesterday + today)

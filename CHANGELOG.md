@@ -1,5 +1,8 @@
 # Changes
 
+## After 1.2.2: phone page only
+- The phone page no longer shows the station ID, so sharing a screenshot doesn't point to the station's place on the map.
+
 ## 1.2.2 (receiver), December 2026
 Closes gaps in the weather alerts. The phone page has these too.
 - County-wide alerts for the other half of a county show as "Nearby". Asking the Weather Service for a county returns both halves.
