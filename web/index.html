@@ -140,6 +140,8 @@ html,body{height:auto}
 #radar.open{transform:none;visibility:visible}
 #radar img{position:absolute;top:0;left:0;width:100%;height:100%}
 #rdMap{filter:invert(1) hue-rotate(180deg) brightness(1) contrast(.85) saturate(.6)}
+#rdAl{background:#e8762b;color:#fff;font-weight:600;border-radius:22px;padding:8px 16px;text-align:center}
+@media (max-width:600px){.rdbar.t{flex-wrap:wrap}#rdAl{order:3;width:100%}}
 #rdFrames img{visibility:hidden;opacity:.85}#rdFrames img.on{visibility:visible}
 .rdhome{position:absolute;top:50%;left:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#fff;border:4px solid #1673ff;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.6)}
 .rdbar{position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -159,6 +161,7 @@ html,body{height:auto}
 .nclk small{font-size:5vh;margin-left:1vw}
 .ntemp{font-size:11vh;line-height:1;opacity:.6}
 .nline{font-size:3.4vh;opacity:.5}
+.nal{font-size:4.2vh;font-weight:500;opacity:.95}
 .nhint{position:absolute;bottom:3vh;font-size:2.2vh;opacity:.22}
 </style>
 </head>
@@ -211,9 +214,9 @@ html,body{height:auto}
   </section>
 </main>
 <div id="radar" role="dialog" aria-label="Rain radar" aria-hidden="true"><img id="rdMap" alt=""><div id="rdFrames"></div><div class="rdhome"></div>
-<div class="rdbar t"><button type="button" id="rdBack">‹ Back</button><div id="rdTime">Loading radar…</div></div>
+<div class="rdbar t"><button type="button" id="rdBack">‹ Back</button><div id="rdAl" hidden></div><div id="rdTime">Loading radar…</div></div>
 <div class="rdbar b"><div class="rdz"><button type="button" id="rdOut" aria-label="Zoom out">−</button><button type="button" id="rdIn" aria-label="Zoom in">+</button></div><div class="rdkey">Light<i></i>Heavy</div></div></div>
-<div id="night" hidden role="button" aria-label="Night view. Tap to show the full display."><div class="nclk"><span id="nClk"></span><small id="nAp"></small></div><div class="ntemp" id="nTemp"></div><div class="nline" id="nWind"></div><div class="nline" id="nFc"></div><div class="nhint">Tap for the full display</div></div>
+<div id="night" hidden role="button" aria-label="Night view. Tap to show the full display."><div class="nclk"><span id="nClk"></span><small id="nAp"></small></div><div class="ntemp" id="nTemp"></div><div class="nal" id="nAl" hidden></div><div class="nline" id="nWind"></div><div class="nline" id="nFc"></div><div class="nhint">Tap for the full display</div></div>
 <div id="wuSetup" hidden><div class="in">
 <h1>Set up your weather</h1>
 <p>This page shows a weather station from Weather Underground, from anywhere. Your details are saved only on this device.</p>
@@ -483,7 +486,7 @@ function render(){
  if(Date.now()-lastChart>3e4||H.time.length!==lastLen)drawChart()}
 let lastChart=0,lastLen=0;
 
-let FC=[],NOWF='',OBS='',OBSt=0,OBSD=null,STN='',ALERT=null,ZONES='',AIRZ='',ZKEY='';
+let FC=[],NOWF='',OBS='',OBSt=0,OBSD=null,STN='',ZONES='',AIRZ='',ZKEY='';
 const fcIcon=t=>{t=(t||'').toLowerCase();return /snow|sleet|flurr|ice/.test(t)?'snow':/rain|shower|thunder|drizzle/.test(t)?'rain':/partly|mostly sunny|mostly clear/.test(t)?'partly':/cloudy|overcast|fog/.test(t)?'cloud':'sun'};
 const CLOUD='<path d="M13 36h23a8 8 0 0 0 1-16 11 11 0 0 0-21-3 9 9 0 0 0-3 19z" fill="#e8eef5"/>';
 const SUN=(x,y,r)=>{let t='';for(let i=0;i<8;i++){const a=i*Math.PI/4;t+=`<line x1="${(x+Math.cos(a)*(r+3)).toFixed(1)}" y1="${(y+Math.sin(a)*(r+3)).toFixed(1)}" x2="${(x+Math.cos(a)*(r+7)).toFixed(1)}" y2="${(y+Math.sin(a)*(r+7)).toFixed(1)}" stroke="#ffd36b" stroke-width="2.5" stroke-linecap="round"/>`}return t+`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd36b"/>`};
@@ -584,10 +587,12 @@ function loadObs(){
   OBSD={vis:P.visibility?P.visibility.value:null,ws:mph(P.windSpeed),wg:mph(P.windGust),layers:(P.cloudLayers||[]).map(l=>l.amount)};
   if(skyKey()!==lastKey)build();render()}).catch(()=>{})}
 // Is this alert for the station itself? Storm and flood warnings come with a drawn boundary; within a mile of it counts,
-// because the stored location is rounded. No boundary (county-wide alerts) or anything unreadable counts as yes, to be safe.
-function alertHere(g){
+// because the stored location is rounded. Anything unreadable counts as yes, to be safe.
+// Without a boundary, the alert lists its zones: asking for a county also returns alerts for its other half.
+function alertHere(g,ugc){
  try{
-  if(!g||CFG.lat==null)return true;
+  if(!g){const mine=ZONES.split(',').filter(Boolean);return !mine.length||!ugc||!ugc.length||ugc.some(z=>mine.indexOf(z)>=0)}
+  if(CFG.lat==null)return true;
   const P=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:null;if(!P||!P.length)return true;
   const ky=69,kx=69.17*Math.cos(CFG.lat*Math.PI/180);
   return P.some(p=>{
@@ -600,25 +605,38 @@ function alertHere(g){
     if(Math.hypot(a[0]+t*dx,a[1]+t*dy)<=1)near=true}
    return inside||near})
  }catch(e){return true}}
-// One alert shows at a time: the station's own first, then others in the county, marked "Nearby".
-// A tornado warning nearby outranks the station's own advisories and keeps the full orange.
-function pickAlert(fs){
- const rank={Extreme:4,Severe:3,Moderate:2,Minor:1},now=Date.now();
- const a=fs.filter(f=>{const p=f.properties,e=p.ends||p.expires;return p.status==='Actual'&&p.messageType!=='Cancel'&&!(e&&new Date(e)<now)}).map(f=>{
-  const p=f.properties,here=alertHere(f.geometry),tor=/^tornado warning/i.test(p.event);
-  return{p:p,near:!here,tor:tor,score:(here?10+(rank[p.severity]||0):tor?12.5:rank[p.severity]||0)+(/warning/i.test(p.event)?.2:/watch/i.test(p.event)?.1:0)}}).sort((x,y)=>y.score-x.score)[0];
- return a?{ev:a.p.event,end:a.p.ends||a.p.expires,hd:a.p.headline||'',near:a.near,quiet:a.near&&!a.tor}:null}
+// The station's own alerts first, then others in the county, marked "Nearby". Warnings outrank watches,
+// watches outrank advisories. A tornado warning nearby outranks the station's own watches, advisories and lesser warnings,
+// and keeps the full orange. Returns the whole list, most important first.
+function pickAlerts(fs){
+ const rank={Extreme:4,Severe:3,Moderate:2,Minor:1},now=Date.now(),seen={};
+ return fs.filter(f=>{const p=f.properties,e=p.ends||p.expires;return p.status==='Actual'&&p.messageType!=='Cancel'&&!(e&&new Date(e)<now)}).map(f=>{
+  const p=f.properties,here=alertHere(f.geometry,p.geocode&&p.geocode.UGC),tor=/^tornado warning/i.test(p.event);
+  return{ev:p.event,end:p.ends||p.expires,hd:p.headline||'',near:!here,quiet:!here&&!tor,
+   score:here?(/watch/i.test(p.event)?10:/warning/i.test(p.event)||p.severity==='Extreme'?20:5)+(rank[p.severity]||0)
+    :tor?22.5:(rank[p.severity]||0)+(/warning/i.test(p.event)?.2:/watch/i.test(p.event)?.1:0)}})
+  .sort((x,y)=>y.score-x.score||new Date(y.end)-new Date(x.end)).filter(a=>{const k=a.ev+a.near;return seen[k]?false:(seen[k]=true)})}
+let ALERTS=[],alOK=Date.now(),alSel=0,alSelT=0;
 function loadAlerts(){
  if(!ZONES)return;  // land zones only: the county and forecast zone, not offshore marine areas
- fetch('https://api.weather.gov/alerts/active?zone='+ZONES).then(r=>r.json()).then(j=>{
-  ALERT=pickAlert(j.features||[]);showAlert()}).catch(()=>{})}
+ fetch('https://api.weather.gov/alerts/active?zone='+ZONES,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('alerts '+r.status);return r.json()}).then(j=>{
+  if(!Array.isArray(j.features))throw new Error('alerts');  // on any failure the last known alerts stay until they end
+  ALERTS=pickAlerts(j.features);alOK=Date.now();showAlert()}).catch(()=>{showAlert()})}
+const alLive=()=>ALERTS.filter(a=>!(a.end&&new Date(a.end)<new Date()));
+function alText(a){
+ const e=a.end?new Date(a.end):null,same=e&&e.toDateString()===new Date().toDateString();
+ return (a.quiet?'':'⚠ ')+(a.near?'Nearby: ':'')+a.ev+(e?' until '+(same?'':e.toLocaleDateString('en-US',{weekday:'short'})+' ')+fmtT(e):'')}
 function showAlert(){
- const el=$('alert');
- if(!ALERT||(ALERT.end&&new Date(ALERT.end)<new Date())){el.hidden=true;$('pill2').hidden=false;topRow();return}
- const e=ALERT.end?new Date(ALERT.end):null,same=e&&e.toDateString()===new Date().toDateString();
- el.classList.toggle('near',!!ALERT.quiet);
- el.textContent=(ALERT.quiet?'':'⚠ ')+(ALERT.near?'Nearby: ':'')+ALERT.ev+(e?' until '+(same?'':e.toLocaleDateString('en-US',{weekday:'short'})+' ')+fmtT(e):'');
- el.title=ALERT.hd;el.hidden=false;$('pill2').hidden=!S.batt;topRow()}
+ const el=$('alert'),L=alLive(),stale=FCSRC!=='om'&&Date.now()-alOK>9e5,top=L.length&&!L[0].quiet?alText(L[0]):'';
+ // also on the night view and over the radar, for the station's own alerts and nearby tornado warnings
+ $('nAl').textContent=$('rdAl').textContent=top;$('nAl').hidden=$('rdAl').hidden=!top;
+ if(!L.length&&!stale){el.hidden=true;$('pill2').hidden=false;topRow();return}
+ if(Date.now()-alSelT>1e4)alSel=0;  // a tap shows the next alert for 10 seconds
+ const a=L.length?L[alSel%L.length]:null;
+ el.classList.toggle('near',!a||a.quiet);
+ el.textContent=a?alText(a)+(L.length>1?' · +'+(L.length-1)+' more':''):"Can't check for weather alerts";
+ el.title=a?a.hd:'';el.hidden=false;$('pill2').hidden=!S.batt;topRow()}
+$('alert').addEventListener('click',()=>{if(alLive().length>1){alSel=(Date.now()-alSelT>1e4?0:alSel)+1;alSelT=Date.now();showAlert()}});
 function topRow(){
  const a=$('alert');document.querySelector('.top').classList.toggle('al',!a.hidden);
  a.style.fontSize='';for(let z=17;z>12&&a.scrollWidth>a.clientWidth;z--)a.style.fontSize=z+'px'}  // long alerts shrink to fit
@@ -658,7 +676,7 @@ function loadForecast(){
    if(x.isDaytime)days.push({short:short,long:long,hi:x.temperature,lo:null,txt:x.shortForecast,pop:pop});
    else if(days.length&&days[days.length-1].lo==null){const d=days[days.length-1];d.lo=x.temperature;d.pop=Math.max(d.pop,pop)}
    else days.push({short:short,long:long,hi:null,lo:x.temperature,txt:x.shortForecast,pop:pop})});
-  FC=days.slice(0,7);if(tab==='f')drawChart()}).catch(e=>{if(e&&e.message==='outside')loadWorld();else setTimeout(loadForecast,6e5)})}
+  FC=days.slice(0,7);if(tab==='f')drawChart()}).catch(e=>{if(e&&e.message==='outside')loadWorld();else setTimeout(loadForecast,ZONES?6e5:6e4)})}
 
 let wake=0;
 const forceNight=/night=1/.test(location.search),noNight=/night=0/.test(location.search);
@@ -817,10 +835,10 @@ if(REMOTE){
   if(a.id==='shareL'){ev.preventDefault();const u=location.href;
    if(navigator.share)navigator.share(WUC&&WUC.name?{title:WUC.name,text:WUC.name,url:u}:{title:document.title,url:u}).catch(()=>{});
    else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>{a.textContent='Link copied'});}});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)wuPoll()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){wuPoll();loadAlerts()}});
 }
 buildCompass();moon(new Date());clock();build();poll();loadForecast();loadAlerts();
-setInterval(poll,REMOTE?9e4:2500);setInterval(clock,1000);setInterval(loadForecast,36e5);setInterval(loadObs,6e5);setInterval(loadAlerts,3e5);setInterval(()=>moon(new Date()),36e5);
+setInterval(poll,REMOTE?9e4:2500);setInterval(clock,1000);setInterval(loadForecast,36e5);setInterval(loadObs,6e5);setInterval(()=>{if(!(REMOTE&&document.hidden)){loadAlerts();if(REMOTE)showAlert()}},6e4);setInterval(()=>moon(new Date()),36e5);
 </script>
 </body>
 </html>

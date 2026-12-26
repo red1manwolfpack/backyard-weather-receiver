@@ -1,5 +1,13 @@
 # Changes
 
+## Not released yet
+- County-wide alerts for the other half of a county show as "Nearby". Asking the Weather Service for a county returns both halves.
+- Warnings come before watches, and watches before advisories. A nearby tornado warning is no longer hidden by a watch.
+- "+1 more" shows when several alerts are active. Tap the alert to see the next one.
+- The top alert also shows on the night view and over the radar.
+- Alerts are checked every minute instead of every five. A failed check keeps the last known alerts, and after 15 minutes without a successful check the display says "Can't check for weather alerts".
+- After a power cut, the forecast and alerts retry every minute until the internet is back.
+
 ## 1.2.1 (receiver), December 2026
 Smarter alerts and a tidier top row. The phone page has these too.
 - The status buttons sit in one row at the top, lined up with the cards below them. During a weather alert, the alert takes the wide middle spot, the station number is hidden, and the battery shows only when it is low. Long alerts shrink to fit.
