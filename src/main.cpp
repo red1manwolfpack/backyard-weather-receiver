@@ -61,7 +61,7 @@
 #ifndef DEF_RAIN_BASE
 #define DEF_RAIN_BASE 0
 #endif
-#define FW_VERSION "1.2.1"
+#define FW_VERSION "1.2.2"
 static const char *SETUP_AP = "Weather-Setup";  // Wi-Fi network the board makes when it needs setting up
 
 struct Config {

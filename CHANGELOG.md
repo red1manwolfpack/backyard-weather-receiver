@@ -1,6 +1,7 @@
 # Changes
 
-## After 1.2.1: on the phone page now, in the receiver install file with the next version
+## 1.2.2 (receiver), December 2026
+Closes gaps in the weather alerts. The phone page has these too.
 - County-wide alerts for the other half of a county show as "Nearby". Asking the Weather Service for a county returns both halves.
 - Warnings come before watches, and watches before advisories. A nearby tornado warning is no longer hidden by a watch.
 - "+1 more" shows when several alerts are active. Tap the alert to see the next one.
